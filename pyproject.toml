@@ -1,0 +1,20 @@
+[project]
+name = "isdt"
+version = "0.1.0"
+description = "Лабораторные работы по ТИС"
+readme = "README.md"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "matplotlib>=3.11.2",
+    "pandas>=3.0.6",
+    "seaborn>=0.13.2",
+]
+
+[dependency-groups]
+dev = [
+    "pre-commit>=4.0.0",
+    "ruff>=0.17.0",
+    "mypy>=2.4.0",
+    "detect-secrets>=1.5.0",
+    "pytest>=9.0.0",
+]
