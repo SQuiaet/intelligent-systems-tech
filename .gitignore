@@ -1,10 +1,82 @@
-# Python-generated files
+# Python
 __pycache__/
 *.py[oc]
 build/
 dist/
 wheels/
-*.egg-info
+*.egg-info/
+*.egg
+.eggs/
 
-# Virtual environments
-.venv
+# Виртуальные окружения
+.venv/
+venv/
+env/
+ENV/
+
+# Кэши инструментов
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.coverage
+.coverage.*
+htmlcov/
+.cache/
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb_checkpoints/
+
+# Данные
+data/raw/*
+!data/raw/.gitkeep
+!data/raw/README.md
+
+# Артефакты прогонов
+runs/
+outputs/
+logs/
+*.log
+!reports/lab1/*.log
+
+# Секреты
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+secrets.yaml
+secrets.yml
+secrets.json
+credentials.json
+service-account*.json
+
+# ОС
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# IDE
+.vscode/
+!.vscode/extensions.json
+!.vscode/settings.json.example
+.idea/
+*.swp
+*.swo
+*~
+
+# Временные файлы
+*.bak
+*.tmp
+*.orig
+*~
+
+_negative/

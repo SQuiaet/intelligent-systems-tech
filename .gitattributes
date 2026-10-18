@@ -1,0 +1,73 @@
+# Автонормализация переводов строк
+* text=auto eol=lf
+
+# Явно текстовые
+*.py    text diff=python
+*.pyi   text diff=python
+*.md    text
+*.rst   text
+*.txt   text
+*.toml  text
+*.cfg   text
+*.ini   text
+*.yaml  text
+*.yml   text
+*.json  text
+*.csv   text
+*.tsv   text
+*.html  text
+*.css   text
+*.js    text
+*.ts    text
+*.sh    text eol=lf
+
+# Бинарные
+*.png    binary
+*.jpg    binary
+*.jpeg   binary
+*.gif    binary
+*.bmp    binary
+*.tiff   binary
+*.ico    binary
+*.svg    text
+*.pdf    binary
+*.zip    binary
+*.tar    binary
+*.tar.gz binary
+*.tgz    binary
+*.gz     binary
+*.7z     binary
+*.rar    binary
+
+# Данные / модели
+*.npy    binary
+*.npz    binary
+*.parquet binary
+*.feather binary
+*.h5     binary
+*.hdf5   binary
+*.pkl    binary
+*.pickle binary
+*.joblib binary
+*.pt     binary
+*.pth    binary
+*.onnx   binary
+*.safetensors binary
+*.ckpt   binary
+*.bin    binary
+
+# CSV
+*.csv -diff
+*.tsv -diff
+
+# Лингвистика репозитория на GitVerse
+reports/** linguist-documentation
+data/**    linguist-vendored
+docs/**    linguist-documentation
+
+# Ноутбуки
+*.ipynb diff=jupyternotebook
+*.ipynb linguist-language=Jupyter
+
+# Экспорт игнора
+.gitignore text
