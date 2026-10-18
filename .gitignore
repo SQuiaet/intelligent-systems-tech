@@ -38,7 +38,7 @@ runs/
 outputs/
 logs/
 *.log
-!reports/lab1/precommit_block.log
+!reports/lab1/*.log
 
 # РЎРµРєСЂРµС‚С‹
 .env
@@ -79,5 +79,4 @@ Desktop.ini
 *.orig
 *~
 
-# Одноразовые файлы для негативных контролей
 _negative/

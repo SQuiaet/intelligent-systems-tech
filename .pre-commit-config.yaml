@@ -21,10 +21,11 @@ repos:
       - id: detect-secrets
         args: ['--baseline', '.secrets.baseline']
         exclude: |
-          (?x)^(
-            uv\.lock|
-            \.secrets\.baseline
-          )$
+          (?x)(
+            ^uv\.lock$|
+            ^\.secrets\.baseline$|
+            ^hash_manifest\.json$
+          )
 
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
