@@ -1,0 +1,15 @@
+{
+  "raw_data_dir": "data/raw/cifar-10-batches-py",
+  "report_dir": "reports/LAB3",
+  "mlflow_tracking_uri": "sqlite:///mlruns/mlflow.db",
+  "experiment_name": "lab3_cifar10_cnn_label_noise",
+  "val_ratio": 0.2,
+  "noise_rate": 0.30,
+  "batch_size": 128,
+  "epochs": 12,
+  "lr": 0.001,
+  "weight_decay": 0.0001,
+  "label_smoothing": 0.1,
+  "n_bootstrap": 300,
+  "seed": 42
+}

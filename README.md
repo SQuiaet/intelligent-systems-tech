@@ -91,3 +91,12 @@
 - [Метрики и бутстрэп-интервалы (ML Metrics)](reports/LAB2/ml_metrics.csv)
 - [Лог негативных контролей конфигурации](reports/LAB2/config_negative_test.log)
 - [Сохранённая ML-модель (joblib)](reports/LAB2/ml_model.joblib)
+
+## 📊 Результаты ЛАБ3
+
+- **Нейросетевая модель:** `CompactResNet` (112,682 параметров) с устойчивой функцией потерь `SymmetricCrossEntropyLoss` + `LabelSmoothing(0.1)` и аугментациями при 30% шума меток в `train`.
+- **Запуск:** `uv run python scripts/run_lab3.py --config configs/lab3_config.json`
+- [Итоговый отчет ЛАБ3](reports/LAB3/lab3_report.md)
+- [Метрики и профилирование GPU (DL Metrics)](reports/LAB3/dl_metrics.csv)
+- [Кривые обучения и валидации](reports/LAB3/learning_curves.png)
+- [Сохранённые веса модели (PyTorch)](reports/LAB3/dl_model.pt)
