@@ -10,7 +10,7 @@ import datetime
 import subprocess
 from pathlib import Path
 
-LOG_FILE = Path("reports/lab1/precommit_block.log")
+LOG_FILE = Path("reports/LAB1/precommit_block.log")
 NEG_DIR = Path("_negative")
 
 
