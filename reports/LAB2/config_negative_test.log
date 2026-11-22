@@ -1,0 +1,14 @@
+===== ЛАБ 2. НЕГАТИВНЫЕ КОНТРОЛИ КОНФИГУРАЦИИ (PYDANTIC) =====
+Дата: 2026-11-22
+
+=== Случай 1: Несуществующий путь к данным (raw_data_dir) ===
+Статус: ОТКЛОНЕНО (ValidationError)
+  - Поле 'raw_data_dir': Value error, Каталог с данными не найден: data/non_existent_folder
+
+=== Случай 2: Шум меток вне допустимого диапазона варианта (noise_rate=0.85) ===
+Статус: ОТКЛОНЕНО (ValidationError)
+  - Поле 'noise_rate': Input should be less than or equal to 0.4
+
+=== Случай 3: Размер чанка меньше числа компонент PCA (chunk_size=32, n_components=50) ===
+Статус: ОТКЛОНЕНО (ValidationError)
+  - Поле 'chunk_size': Input should be greater than or equal to 100
