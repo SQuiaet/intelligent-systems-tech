@@ -15,25 +15,34 @@
 ## 📁 Структура проекта
 
     .
-    ├── data/raw/                     # Сырые данные (игнорируются в Git)
-    ├── reports/LAB1/                 # Артефакты ЛАБ1 (отчет, графики, CSV)
-    │   ├── figures/                  # Графики (problem_plot.png, class_grid.png и др.)
-    │   ├── eda_stats.csv             # Машиночитаемые сводки EDA
-    │   ├── hash_manifest.json        # Манифест SHA-256 хешей сырых данных
-    │   ├── hash_negative_control.log # Лог проверки подмены файла
-    │   ├── lab1_report.md            # Итоговый отчет
-    │   ├── precommit_block.log       # Лог блокировок pre-commit
-    │   └── precommit_config.yaml     # Конфигурация pre-commit
-    ├── scripts/                      # Python-скрипты
-    │   ├── build_manifest.py         # Генерация хешей данных
-    │   ├── download_cifar10.py       # Загрузка и проверка датасета
-    │   ├── eda.py                    # EDA и построение графиков
-    │   ├── run_negative_control.py   # Автотест подмены файла
-    │   ├── run_precommit_controls.py # Автотест блокировок pre-commit
-    │   └── verify_manifest.py        # Проверка хешей
-    ├── Dockerfile                    # Для воспроизводимости окружения
-    ├── hash_manifest.json            # Копия манифеста SHA-256 хешей в корне
-    └── pyproject.toml                # Зависимости (управляются через uv)
+    ├── configs/                    # JSON-конфигурации моделей (pydantic)
+    │   ├── lab2_config.json        # Настройки ML-пайплайна (ЛАБ2)
+    │   └── lab3_config.json        # Настройки CNN-модели (ЛАБ3)
+    ├── data/raw/                   # Сырые данные CIFAR-10 (в .gitignore)
+    ├── mlruns/                     # База трекинга MLflow SQLite (в .gitignore)
+    ├── reports/                    # Итоговые отчёты и артефакты
+    │   ├── LAB1/                   # Отчёт EDA, сводки, логи проверок и графики
+    │   ├── LAB2/                   # Отчёт ML, метрики, ml_model.joblib, тест конфигов
+    │   └── LAB3/                   # Отчёт DL, метрики, dl_model.pt, кривые обучения
+    ├── scripts/                    # CLI-точки входа для запуска этапов
+    │   ├── build_manifest.py       # [ЛАБ1] Генерация хешей данных
+    │   ├── download_cifar10.py     # [ЛАБ1] Загрузка и проверка датасета
+    │   ├── eda.py                  # [ЛАБ1] EDA и графики проблемы варианта
+    │   ├── run_negative_control.py # [ЛАБ1] Автотест подмены файла
+    │   ├── run_precommit_controls.py # [ЛАБ1] Автотест блокировок pre-commit
+    │   ├── verify_manifest.py      # [ЛАБ1] Проверка целостности данных
+    │   ├── run_lab2.py             # [ЛАБ2] Запуск ML-конвейера (full / chunks)
+    │   └── run_lab3.py             # [ЛАБ3] Запуск обучения CNN (CompactResNet)
+    ├── src/isdt/                   # Устанавливаемый Python-пакет проекта
+    │   ├── configs/                # Схемы валидации настроек (lab2.py, lab3.py)
+    │   ├── data/                   # Загрузка CIFAR-10, генератор шума и чанков
+    │   ├── models/                 # Модели: ml_pipeline.py и cnn_noise.py
+    │   ├── pipelines/              # Оркестрация обучения и отчётов (lab2.py, lab3.py)
+    │   └── utils/                  # Хеширование SHA-256 и бутстрэп-метрики
+    ├── tests/                      # Автотесты pytest (утечка данных, конфиги)
+    ├── Dockerfile                  # Для воспроизводимости окружения
+    ├── hash_manifest.json          # Манифест SHA-256 хешей сырых данных
+    └── pyproject.toml              # Зависимости проекта (управляются через uv)
 
 ## 🚀 Воспроизводимость (Docker)
 
