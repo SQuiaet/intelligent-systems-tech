@@ -1,0 +1,16 @@
+{
+  "raw_data_dir": "data/raw/cifar-10-batches-py",
+  "report_dir": "reports/LAB2",
+  "mlflow_tracking_uri": "sqlite:///mlruns/mlflow.db",
+  "experiment_name": "lab2_cifar10_label_noise",
+  "mode": "both",
+  "chunk_size": 2000,
+  "val_ratio": 0.2,
+  "noise_rate": 0.30,
+  "noise_scan_rates": [0.10, 0.20, 0.30, 0.40],
+  "n_components": 30,
+  "alpha_grid": [0.0001, 0.001, 0.01],
+  "max_epochs_chunks": 5,
+  "n_bootstrap": 300,
+  "seed": 42
+}
