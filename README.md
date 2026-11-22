@@ -109,3 +109,12 @@
 - [Метрики и профилирование GPU (DL Metrics)](reports/LAB3/dl_metrics.csv)
 - [Кривые обучения и валидации](reports/LAB3/learning_curves.png)
 - [Сохранённые веса модели (PyTorch)](reports/LAB3/dl_model.pt)
+
+## 📊 Результаты ЛАБ4
+
+- **Оценка и мультимодальность:** объединение 64-мерных эмбеддингов `CompactResNet` с 9 табличными признаками метаданных (`src/isdt/data/tabular_meta.py`), матрица путаницы, срез по яркости, оценка калибровки (`ECE`) и порог уверенности.
+- **Запуск:** `uv run python scripts/run_lab4.py --config configs/lab4_config.json`
+- [Итоговый отчет ЛАБ4](reports/LAB4/lab4_report.md)
+- [Сводка метрик и бутстрэп-интервалов (Eval Metrics)](reports/LAB4/eval_metrics.csv)
+- [Матрица путаницы классов](reports/LAB4/confusion_matrix.png)
+- [Мультимодальная модель (joblib)](reports/LAB4/multimodal_model.joblib)

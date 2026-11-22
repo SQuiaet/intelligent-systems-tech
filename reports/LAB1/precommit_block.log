@@ -1,0 +1,59 @@
+===== ЛАБ1. НЕГАТИВНЫЕ КОНТРОЛИ pre-commit =====
+Дата: 2026-11-22 19:26:04
+Хуки: ruff, detect-secrets, check-added-large-files
+
+===== КОНТРОЛЬ 1: код с ошибкой стиля =====
+Файл: _negative/bad_style.py
+Команда: uv run pre-commit run ruff --files _negative/bad_style.py
+ruff (legacy alias)......................................................Failed
+- hook id: ruff
+- exit code: 1
+
+F821 Undefined name `undefined_name`
+ --> _negative/bad_style.py:4:5
+  |
+2 | def f( a,b ):
+3 |     return a+b
+4 | y = undefined_name
+  |     ^^^^^^^^^^^^^^
+
+Found 3 errors (2 fixed, 1 remaining).
+
+
+===== КОНТРОЛЬ 2: файл с секретом =====
+Файл: _negative/secret_test.py
+Команда: uv run pre-commit run detect-secrets --files _negative/secret_test.py
+Detect secrets...........................................................Failed
+- hook id: detect-secrets
+- exit code: 1
+
+ERROR: Potential secrets about to be committed to git repo!
+
+Secret Type: AWS Access Key
+Location:    _negative/secret_test.py:2
+
+Secret Type: Base64 High Entropy String
+Location:    _negative/secret_test.py:2
+
+Secret Type: Secret Keyword
+Location:    _negative/secret_test.py:2
+
+Possible mitigations:
+  - For information about putting your secrets in a safer place, please ask in
+    #security
+  - Mark false positives with an inline `pragma: allowlist secret` comment
+
+If a secret has already been committed, visit
+https://help.github.com/articles/removing-sensitive-data-from-a-repository
+
+
+===== КОНТРОЛЬ 3: бинарный файл сверх размера =====
+Файл: _negative/big_file.bin
+Команда: uv run pre-commit run check-added-large-files --files _negative/big_file.bin
+check for added large files..............................................Failed
+- hook id: check-added-large-files
+- exit code: 1
+
+_negative/big_file.bin (600 KB) exceeds 500 KB.
+
+

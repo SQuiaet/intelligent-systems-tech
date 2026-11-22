@@ -1,0 +1,12 @@
+{
+  "raw_data_dir": "data/raw/cifar-10-batches-py",
+  "dl_weights_path": "reports/LAB3/dl_model.pt",
+  "report_dir": "reports/LAB4",
+  "mlflow_tracking_uri": "sqlite:///mlruns/mlflow.db",
+  "experiment_name": "lab4_multimodal_error_analysis",
+  "val_ratio": 0.2,
+  "noise_rate": 0.30,
+  "confidence_threshold": 0.70,
+  "n_bootstrap": 300,
+  "seed": 42
+}
