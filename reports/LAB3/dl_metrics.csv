@@ -1,0 +1,5 @@
+model,metric,value,ci_low,ci_high,ms_per_batch,vram_mb,time_sec,run_id
+ce_baseline,accuracy,0.7049,0.6948,0.7133,22.95,264.53,86.19,cc68be5ebc5a4ad491435f974e07633e
+ce_baseline,macro_f1,0.7017,0.6934,0.7095,22.95,264.53,86.19,cc68be5ebc5a4ad491435f974e07633e
+robust_sce_ls,accuracy,0.7063,0.6982,0.7145,23.16,266.28,87.0,2bc364836cd646b0bd529d17082b2596
+robust_sce_ls,macro_f1,0.7019,0.6943,0.7098,23.16,266.28,87.0,2bc364836cd646b0bd529d17082b2596
