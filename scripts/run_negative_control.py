@@ -17,7 +17,7 @@ from pathlib import Path
 RAW_DIR = Path("data/raw")
 TARGET_FILE = RAW_DIR / "cifar-10-batches-py" / "data_batch_1"
 ARCHIVE = RAW_DIR / "cifar-10-python.tar.gz"
-LOG_FILE = Path("reports/lab1/hash_negative_control.log")
+LOG_FILE = Path("reports/LAB1/hash_negative_control.log")
 
 
 def run_verify() -> str:
