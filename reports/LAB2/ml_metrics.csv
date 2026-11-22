@@ -1,0 +1,7 @@
+mode,noise_rate,metric,value,ci_low,ci_high,peak_memory_mb,train_time_sec,run_id
+dummy_baseline,0.3,accuracy,0.1,0.0935,0.1058,0.0,0.0,e57c9c6ce0b84247bcc940484a8a923c
+dummy_baseline,0.3,macro_f1,0.0182,0.0171,0.0191,0.0,0.0,e57c9c6ce0b84247bcc940484a8a923c
+full,0.3,accuracy,0.351,0.3418,0.3604,1055.08,4.69,eba100b924654de0bda2b65f8299d407
+full,0.3,macro_f1,0.3435,0.3347,0.3528,1055.08,4.69,eba100b924654de0bda2b65f8299d407
+chunks,0.3,accuracy,0.3614,0.351,0.3711,581.31,108.41,6696a2e719984991b162fdaf36c6e284
+chunks,0.3,macro_f1,0.357,0.3469,0.366,581.31,108.41,6696a2e719984991b162fdaf36c6e284
