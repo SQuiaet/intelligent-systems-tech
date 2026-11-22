@@ -82,3 +82,12 @@
 - [Машиночитаемые сводки (EDA Stats)](reports/LAB1/eda_stats.csv)
 - [Обязательный график проблемы (Шум меток 10–40 %)](reports/LAB1/figures/problem_plot.png)
 - [Сетка примеров классов](reports/LAB1/figures/class_grid.png)
+
+## 📊 Результаты ЛАБ2
+
+- **Пайплайн ML-модели:** `StandardScaler` -> `PCA` / `IncrementalPCA` -> `SGDClassifier(loss="log_loss")` в режимах полного датасета и потоковых чанков (шум меток 10–40 %).
+- **Запуск:** `uv run python scripts/run_lab2.py --config configs/lab2_config.json`
+- [Итоговый отчет ЛАБ2](reports/LAB2/lab2_report.md)
+- [Метрики и бутстрэп-интервалы (ML Metrics)](reports/LAB2/ml_metrics.csv)
+- [Лог негативных контролей конфигурации](reports/LAB2/config_negative_test.log)
+- [Сохранённая ML-модель (joblib)](reports/LAB2/ml_model.joblib)
