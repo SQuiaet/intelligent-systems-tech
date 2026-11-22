@@ -1,0 +1,6 @@
+model,metric,value,ci_low,ci_high,run_id
+tabular_only,accuracy,0.2902,0.2814,0.2996,9678a4364875435b85d287d61b1a79d9
+multimodal_fusion,accuracy,0.7225,0.7134,0.7304,9678a4364875435b85d287d61b1a79d9
+multimodal_fusion,macro_f1,0.7214,0.7129,0.7288,9678a4364875435b85d287d61b1a79d9
+multimodal_fusion,ece,0.2475,0.2475,0.2475,9678a4364875435b85d287d61b1a79d9
+multimodal_selective,accuracy,0.9778,0.9778,0.9778,9678a4364875435b85d287d61b1a79d9

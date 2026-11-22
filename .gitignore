@@ -33,12 +33,13 @@ data/raw/*
 !data/raw/.gitkeep
 !data/raw/README.md
 
-# Артефакты прогонов
+# Артефакты прогонов и отчёты
 runs/
 outputs/
 logs/
 *.log
-!reports/lab1/*.log
+!reports/**/*.log
+mlruns/
 
 # Секреты
 .env
@@ -71,14 +72,10 @@ Desktop.ini
 .idea/
 *.swp
 *.swo
-*~
 
 # Временные файлы
 *.bak
 *.tmp
 *.orig
 *~
-
 _negative/
-
-mlruns/
