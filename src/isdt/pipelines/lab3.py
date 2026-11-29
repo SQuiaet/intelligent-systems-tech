@@ -86,7 +86,12 @@ def evaluate_model(
         probs_all.append(probs.max(dim=1).values.cpu().numpy())
     return (
         total_loss / total_samples,
-        float(np.mean(np.concatenate(preds_all) == loader.dataset.tensors[1].numpy())),
+        float(
+            np.mean(
+                np.concatenate(preds_all)
+                == np.concatenate([yb.numpy() for _, yb in loader])
+            )
+        ),
         np.concatenate(preds_all),
         np.concatenate(probs_all),
     )

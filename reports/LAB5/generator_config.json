@@ -1,0 +1,13 @@
+{
+  "raw_data_dir": "data/raw/cifar-10-batches-py",
+  "report_dir": "reports/LAB5",
+  "mode": "similar",
+  "n_samples": 2000,
+  "seed": 42,
+  "drift": {
+    "mean_shift": 0.0,
+    "class_shift_factor": 0.0,
+    "label_flip_rate": 0.0,
+    "seasonality_amp": 0.0
+  }
+}
