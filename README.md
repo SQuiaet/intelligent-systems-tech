@@ -110,11 +110,12 @@
 - [Кривые обучения и валидации](reports/LAB3/learning_curves.png)
 - [Сохранённые веса модели (PyTorch)](reports/LAB3/dl_model.pt)
 
+
 ## 📊 Результаты ЛАБ4
 
-- **Оценка и мультимодальность:** объединение 64-мерных эмбеддингов `CompactResNet` с 9 табличными признаками метаданных (`src/isdt/data/tabular_meta.py`), матрица путаницы, срез по яркости, оценка калибровки (`ECE`) и порог уверенности.
+- **Валидатор входных данных (OOD-отказ):** двухэтапный детектор (контрактные правила пикселей + расстояние Махаланобиса по 10 табличным признакам и 3 уверенностным статистикам CNN) в режимах полного датасета и чанков (`OOD Recall = 100%`, `FRR = 4.13%`, `ROC-AUC = 0.9959`).
 - **Запуск:** `uv run python scripts/run_lab4.py --config configs/lab4_config.json`
 - [Итоговый отчет ЛАБ4](reports/LAB4/lab4_report.md)
-- [Сводка метрик и бутстрэп-интервалов (Eval Metrics)](reports/LAB4/eval_metrics.csv)
-- [Матрица путаницы классов](reports/LAB4/confusion_matrix.png)
-- [Мультимодальная модель (joblib)](reports/LAB4/multimodal_model.joblib)
+- [Метрики валидатора и сравнение режимов (Validator Metrics)](reports/LAB4/validator_metrics.csv)
+- [Лог негативных контролей чужеродных входов](reports/LAB4/validator_negative.log)
+- [Сохранённые статистики валидатора (npz)](reports/LAB4/validator_params.npz)

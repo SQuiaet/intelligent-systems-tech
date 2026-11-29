@@ -1,0 +1,11 @@
+===== ЛАБ 4. НЕГАТИВНЫЙ КОНТРОЛЬ ВАЛИДАТОРА ВХОДНЫХ ДАННЫХ =====
+Дата: 2026-11-29 | Порог отказа (threshold): 29.0268
+
+| № | Тип чужеродного входа | Ожидаемый вердикт | Фактический вердикт | Причина отказа |
+| --- | --- | --- | --- | --- |
+| 1 | `nan_pixels` | REJECT | REJECT | REJECT: NaN/Inf в пикселях |
+| 2 | `out_of_range_2.5` | REJECT | REJECT | REJECT: выход за [0, 1] (min=2.50, max=2.50) |
+| 3 | `all_zeros_black` | REJECT | REJECT | REJECT: вырожденный/пустой кадр (std < 0.001) |
+| 4 | `binary_checker` | REJECT | REJECT | REJECT: OOD score=749.80 > threshold=29.03 |
+| 5 | `overexposed_shift` | REJECT | REJECT | REJECT: OOD score=41.86 > threshold=29.03 |
+| 6 | `synthetic_stripes` | REJECT | REJECT | REJECT: OOD score=959.34 > threshold=29.03 |
