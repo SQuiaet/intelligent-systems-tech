@@ -1,0 +1,71 @@
+{
+  "active_version": "v2.0-dl",
+  "versions": {
+    "v1.0-ml": {
+      "version": "v1.0-ml",
+      "model_type": "sklearn_joblib",
+      "path": "reports/LAB2/ml_model.joblib",
+      "sha256": "db76244e85deb1dc4a741bdfe22a42f36cfeb4d35dacfbea74e5d84c8f8ed10f",
+      "metrics": {
+        "test_accuracy": 0.351,
+        "macro_f1": 0.3435
+      },
+      "status": "снята",
+      "history": [
+        {
+          "timestamp": "2026-11-29",
+          "status": "рабочая",
+          "reason": "Начальная рабочая ML-модель (ЛАБ2)"
+        },
+        {
+          "timestamp": "2026-11-29T14:36:47.906320+00:00",
+          "status": "снята",
+          "reason": "Заменена на v2.0-dl: Прирост точности +35.5% на шуме меток 30%"
+        },
+        {
+          "timestamp": "2026-11-29T14:36:48.212363+00:00",
+          "status": "рабочая",
+          "reason": "Откат (rollback): Учебный дрилл отката на стабильную v1.0-ml"
+        },
+        {
+          "timestamp": "2026-11-29T14:36:48.369754+00:00",
+          "status": "снята",
+          "reason": "Заменена на v2.0-dl: Финальный перевод лучшей модели v2.0-dl в рабочую"
+        }
+      ]
+    },
+    "v2.0-dl": {
+      "version": "v2.0-dl",
+      "model_type": "pytorch_cnn",
+      "path": "reports/LAB3/dl_model.pt",
+      "sha256": "3e5c8bc270fa790c031ec883f89e25b47ff74ca0b8eb2ddb4f4af1490ac3e553",
+      "metrics": {
+        "test_accuracy": 0.7063,
+        "macro_f1": 0.7019
+      },
+      "status": "рабочая",
+      "history": [
+        {
+          "timestamp": "2026-11-29",
+          "status": "пробная",
+          "reason": "Кандидат CompactResNet с устойчивой потерей SCE (ЛАБ3)"
+        },
+        {
+          "timestamp": "2026-11-29T14:36:47.906320+00:00",
+          "status": "рабочая",
+          "reason": "Прирост точности +35.5% на шуме меток 30%"
+        },
+        {
+          "timestamp": "2026-11-29T14:36:48.212363+00:00",
+          "status": "снята",
+          "reason": "Заменена на v1.0-ml: Откат (rollback): Учебный дрилл отката на стабильную v1.0-ml"
+        },
+        {
+          "timestamp": "2026-11-29T14:36:48.369754+00:00",
+          "status": "рабочая",
+          "reason": "Финальный перевод лучшей модели v2.0-dl в рабочую"
+        }
+      ]
+    }
+  }
+}

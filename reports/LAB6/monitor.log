@@ -1,0 +1,7 @@
+===== ЛАБ 6. ЛОГ СЕРВИСА МОНИТОРИНГА FASTAPI =====
+[14:36:47.340] STEP=1 (start_v1_ml) | HEALTH=OK | VERSION=v1.0-ml | TOTAL=0 | OOD_REJECT=0 | MEAN_LAT=0.0ms | P95_LAT=0.0ms
+[14:36:47.901] STEP=2 (after_batch_v1) | HEALTH=OK | VERSION=v1.0-ml | TOTAL=45 | OOD_REJECT=5 | MEAN_LAT=8.402ms | P95_LAT=4.171ms
+[14:36:47.907] STEP=3 (promoted_to_v2_dl) | HEALTH=OK | VERSION=v2.0-dl | TOTAL=45 | OOD_REJECT=5 | MEAN_LAT=8.402ms | P95_LAT=4.171ms
+[14:36:48.206] STEP=4 (after_batch_v2) | HEALTH=OK | VERSION=v2.0-dl | TOTAL=85 | OOD_REJECT=5 | MEAN_LAT=6.126ms | P95_LAT=4.078ms
+[14:36:48.213] STEP=5 (rolled_back_to_v1) | HEALTH=OK | VERSION=v1.0-ml | TOTAL=85 | OOD_REJECT=5 | MEAN_LAT=6.126ms | P95_LAT=4.078ms
+[14:36:48.376] STEP=6 (final_v2_active) | HEALTH=OK | VERSION=v2.0-dl | TOTAL=105 | OOD_REJECT=5 | MEAN_LAT=5.656ms | P95_LAT=4.078ms

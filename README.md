@@ -127,3 +127,13 @@
 - [Сравнение распределений PSI и KS (Synthetic Metrics)](reports/LAB5/synthetic_metrics.csv)
 - [Эталонная конфигурация генератора](reports/LAB5/generator_config.json)
 - [Лог автотестов и покрытия pytest-cov](reports/LAB5/generator_tests.log)
+
+## 📊 Результаты ЛАБ6
+
+- **FastAPI-сервис и мониторинг:** REST API с валидацией `pydantic` (код `422`), встроенным OOD-валидатором (ЛАБ 4), атомарным переключением и откатом версий (`/promote`, `/rollback`) под нагрузкой (**100%** успешных запросов, **0** потерь) и сервисом мониторинга.
+- **Запуск:** `uv run python scripts/run_lab6.py`
+- [Итоговый отчет ЛАБ6](reports/LAB6/lab6_report.md)
+- [Лог контрактных и нагрузочных тестов](reports/LAB6/service_tests.log)
+- [Реестр версий моделей с историей статусов (Registry)](reports/LAB6/registry.json)
+- [Текстовый лог сервиса мониторинга](reports/LAB6/monitor.log)
+- [Графический дашборд мониторинга](reports/LAB6/monitoring_dashboard.png)
