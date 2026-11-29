@@ -118,3 +118,12 @@
 - [Сводка метрик и бутстрэп-интервалов (Eval Metrics)](reports/LAB4/eval_metrics.csv)
 - [Матрица путаницы классов](reports/LAB4/confusion_matrix.png)
 - [Мультимодальная модель (joblib)](reports/LAB4/multimodal_model.joblib)
+
+## 📊 Результаты ЛАБ5
+
+- **Генератор синтетических данных:** управляемый генератор в режимах `similar` и `random` с 4 ручками дрейфа (`mean_shift`, `class_shift_factor`, `label_flip_rate`, `seasonality_amp`), валидацией `pydantic` и покрытием тестами **94%**.
+- **Запуск:** `uv run python scripts/run_lab5.py --config configs/lab5_config.json`
+- [Итоговый отчет ЛАБ5](reports/LAB5/lab5_report.md)
+- [Сравнение распределений PSI и KS (Synthetic Metrics)](reports/LAB5/synthetic_metrics.csv)
+- [Эталонная конфигурация генератора](reports/LAB5/generator_config.json)
+- [Лог автотестов и покрытия pytest-cov](reports/LAB5/generator_tests.log)

@@ -1,0 +1,25 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.9, pytest-9.1.1, pluggy-1.6.0 -- /home/squiaet/projects/study/intelligent-systems-tech/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/squiaet/projects/study/intelligent-systems-tech
+configfile: pyproject.toml
+plugins: platformdirs-4.13.0, cov-7.1.0, anyio-4.16.0
+collecting ... collected 4 items
+
+tests/test_lab5_generator.py::test_bad_configs_rejected PASSED           [ 25%]
+tests/test_lab5_generator.py::test_reproducibility_by_seed PASSED        [ 50%]
+tests/test_lab5_generator.py::test_modes_difference_and_schema PASSED    [ 75%]
+tests/test_lab5_generator.py::test_all_four_drift_knobs PASSED           [100%]
+
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.11.9-final-0 ________________
+
+Name                                   Stmts   Miss  Cover   Missing
+--------------------------------------------------------------------
+src/isdt/configs/lab5.py                  26      2    92%   34, 38
+src/isdt/data/synthetic_generator.py      59      3    95%   28, 60-61
+src/isdt/utils/drift.py                   19      1    95%   15
+--------------------------------------------------------------------
+TOTAL                                    104      6    94%
+============================== 4 passed in 1.67s ===============================
+
