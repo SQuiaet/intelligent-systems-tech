@@ -3,10 +3,11 @@
   "dl_weights_path": "reports/LAB3/dl_model.pt",
   "report_dir": "reports/LAB4",
   "mlflow_tracking_uri": "sqlite:///mlruns/mlflow.db",
-  "experiment_name": "lab4_multimodal_error_analysis",
+  "experiment_name": "lab4_input_validator",
   "val_ratio": 0.2,
-  "noise_rate": 0.30,
-  "confidence_threshold": 0.70,
-  "n_bootstrap": 300,
+  "chunk_size": 2000,
+  "target_ood_recall": 0.95,
+  "max_in_domain_frr": 0.05,
+  "quantile_threshold": 0.96,
   "seed": 42
 }

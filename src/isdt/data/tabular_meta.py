@@ -36,5 +36,6 @@ def extract_tabular_metadata(x_flat: np.ndarray) -> pd.DataFrame:
             "brightness": brightness,
             "contrast": contrast,
             "saturation": saturation,
+            "spatial_grad": np.abs(np.diff(imgs, axis=3)).mean(axis=(1, 2, 3)),
         }
     )

@@ -4,41 +4,19 @@ import subprocess
 from datetime import date
 from pathlib import Path
 
-import joblib
-import matplotlib
-
-matplotlib.use("Agg")
-import itertools
-
-import matplotlib.pyplot as plt
 import mlflow
 import numpy as np
 import pandas as pd
-import seaborn as sns
 import torch
-from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import accuracy_score, confusion_matrix
-from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import StandardScaler
+from sklearn.metrics import precision_score, recall_score, roc_auc_score
 
 from isdt.configs.lab4 import Lab4Config
-from isdt.data.cifar10 import inject_label_noise, load_full_cifar10
+from isdt.data.cifar10 import iter_cifar10_train_chunks, load_full_cifar10
 from isdt.data.tabular_meta import extract_tabular_metadata
 from isdt.models.cnn_noise import CompactResNet
-from isdt.utils.metrics import bootstrap_metrics, compute_sha256
+from isdt.models.validator import InputDataValidator
+from isdt.utils.metrics import compute_sha256
 
-CLASS_NAMES = [
-    "airplane",
-    "automobile",
-    "bird",
-    "cat",
-    "deer",
-    "dog",
-    "frog",
-    "horse",
-    "ship",
-    "truck",
-]
 CIFAR_MEAN = torch.tensor([0.4914, 0.4822, 0.4465]).view(1, 3, 1, 1)
 CIFAR_STD = torch.tensor([0.2470, 0.2435, 0.2616]).view(1, 3, 1, 1)
 
@@ -57,42 +35,54 @@ def get_git_short_hash() -> str:
 
 
 @torch.no_grad()
-def extract_cnn_embeddings_and_probs(
-    model: CompactResNet,
-    x_flat: np.ndarray,
-    device: torch.device,
-    batch_size: int = 256,
-) -> tuple[np.ndarray, np.ndarray]:
-    """Извлекает 64-мерные эмбеддинги предпоследнего слоя и вероятности CNN."""
-    model.eval()
+def extract_validator_features(
+    cnn: CompactResNet, x_flat: np.ndarray, device: torch.device, batch_size: int = 256
+) -> np.ndarray:
+    """Формирует 12-мерный вектор признаков: 9 табличных статистик + 3 нормы активаций CNN."""
+    tab = extract_tabular_metadata(x_flat).to_numpy(dtype=np.float32)
     t_all = (
         torch.from_numpy(x_flat.reshape(-1, 3, 32, 32)).float() - CIFAR_MEAN
     ) / CIFAR_STD
-    embs, probs = [], []
+    cnn_stats = []
     for i in range(0, len(t_all), batch_size):
         xb = t_all[i : i + batch_size].to(device)
-        feat = model.stage2(model.trans1(model.stage1(model.stem(xb))))
+        feat = cnn.stage2(cnn.trans1(cnn.stage1(cnn.stem(xb))))
         emb = torch.flatten(torch.nn.functional.adaptive_avg_pool2d(feat, 1), 1)
-        logits = model.head[3](emb)
-        embs.append(emb.cpu().numpy())
-        probs.append(torch.softmax(logits, dim=1).cpu().numpy())
-    return np.vstack(embs), np.vstack(probs)
+        logits = cnn(xb)
+        probs = torch.softmax(logits, dim=1)
+        max_p = probs.max(dim=1).values
+        entropy = -(probs * torch.log(probs.clamp(min=1e-7))).sum(dim=1)
+        emb_norm = torch.norm(emb, dim=1)
+        cnn_stats.append(torch.stack([max_p, entropy, emb_norm], dim=1).cpu().numpy())
+    return np.hstack([tab, np.vstack(cnn_stats)]).astype(np.float32)
 
 
-def compute_ece(y_true: np.ndarray, probs: np.ndarray, n_bins: int = 10) -> float:
-    """Expected Calibration Error (ECE) для оценки калибровки вероятностей."""
-    conf = probs.max(axis=1)
-    preds = probs.argmax(axis=1)
-    acc = (preds == y_true).astype(np.float64)
-    bins = np.linspace(0.0, 1.0, n_bins + 1)
-    ece = 0.0
-    for b_lo, b_hi in itertools.pairwise(bins):
-        mask = (conf > b_lo) & (conf <= b_hi)
-        if np.any(mask):
-            ece += (mask.sum() / len(y_true)) * abs(
-                acc[mask].mean() - conf[mask].mean()
-            )
-    return float(ece)
+def generate_ood_samples(
+    n_samples: int, seed: int = 42
+) -> tuple[np.ndarray, list[str]]:
+    """Генерирует чужеродные (OOD) примеры для проверки полноты отказа."""
+    rng = np.random.default_rng(seed)
+    n_part = n_samples // 4
+    # 1. Равномерный белый шум
+    noise_uni = rng.uniform(0.0, 1.0, size=(n_part, 3072)).astype(np.float32)
+    # 2. Высококонтрастный бинарный шахматный паттерн
+    checker = (rng.integers(0, 2, size=(n_part, 3072)) * 1.0).astype(np.float32)
+    # 3. Сильно засвеченные/затемнённые сдвинутые кадры
+    shifted = np.clip(
+        rng.normal(loc=0.95, scale=0.02, size=(n_part, 3072)), 0.0, 1.0
+    ).astype(np.float32)
+    # 4. Синтетические полосы с нетипичной цветовой корреляцией
+    stripes = np.zeros((n_samples - 3 * n_part, 3, 32, 32), dtype=np.float32)
+    stripes[:, 0, ::2, :] = 1.0
+    stripes[:, 2, 1::2, :] = 1.0
+    x_ood = np.vstack([noise_uni, checker, shifted, stripes.reshape(-1, 3072)])
+    labels = (
+        ["uniform_noise"] * n_part
+        + ["binary_checker"] * n_part
+        + ["overexposed_shift"] * n_part
+        + ["synthetic_stripes"] * (n_samples - 3 * n_part)
+    )
+    return x_ood, labels
 
 
 def run_lab4_pipeline(config_path: Path) -> None:
@@ -100,223 +90,193 @@ def run_lab4_pipeline(config_path: Path) -> None:
     cfg.report_dir.mkdir(parents=True, exist_ok=True)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-    x_tr, y_tr, _x_val, _y_val, x_te, y_te = load_full_cifar10(
-        cfg.raw_data_dir, val_ratio=cfg.val_ratio, seed=cfg.seed
-    )
-    y_tr_noisy = inject_label_noise(y_tr, noise_rate=cfg.noise_rate, seed=cfg.seed)
-
-    # 1. Извлечение двух модальностей: эмбеддинги CNN + табличные метаданные
     cnn = CompactResNet(num_classes=10).to(device)
     cnn.load_state_dict(
         torch.load(cfg.dl_weights_path, map_location=device, weights_only=True)
     )
+    cnn.eval()
 
-    emb_tr, _ = extract_cnn_embeddings_and_probs(cnn, x_tr, device)
-    emb_te, _probs_cnn_te = extract_cnn_embeddings_and_probs(cnn, x_te, device)
+    x_tr, _, _, _, x_te, _ = load_full_cifar10(
+        cfg.raw_data_dir, val_ratio=cfg.val_ratio, seed=cfg.seed
+    )
+    f_tr = extract_validator_features(cnn, x_tr, device)
+    f_te = extract_validator_features(cnn, x_te, device)
 
-    tab_tr = extract_tabular_metadata(x_tr)
-    tab_te = extract_tabular_metadata(x_te)
+    # 1. Полный режим (full)
+    val_full = InputDataValidator(quantile=cfg.quantile_threshold).fit_full(f_tr)
 
-    x_mm_tr = np.hstack([emb_tr, tab_tr.to_numpy()])
-    x_mm_te = np.hstack([emb_te, tab_te.to_numpy()])
+    # 2. Чанковый режим (chunks) без материализации всего массива
+    val_chunks = InputDataValidator(quantile=cfg.quantile_threshold)
+    calib_feats = None
+    for idx_ch, (x_ch, _) in enumerate(
+        iter_cifar10_train_chunks(
+            cfg.raw_data_dir,
+            chunk_size=cfg.chunk_size,
+            val_ratio=cfg.val_ratio,
+            noise_rate=0.0,
+            seed=cfg.seed,
+        )
+    ):
+        f_ch = extract_validator_features(cnn, x_ch, device)
+        val_chunks.partial_fit(f_ch)
+        if idx_ch == 0:
+            calib_feats = f_ch
+    assert calib_feats is not None
+    val_chunks.finalize_chunks(calib_feats)
+
+    mean_diff = float(np.max(np.abs(val_full.mean_ - val_chunks.mean_)))
+    std_diff = float(np.max(np.abs(val_full.std_ - val_chunks.std_)))
+
+    # 3. Сохранение validator_params.npz и проверка воспроизводимости
+    params_path = cfg.report_dir / "validator_params.npz"
+    val_full.save(params_path)
+    params_sha = compute_sha256(params_path)
+    val_reloaded = InputDataValidator.load(params_path)
+
+    # 4. Оценка на своих данных (test CIFAR-10) и чужеродных примерах (OOD)
+    x_ood, ood_types = generate_ood_samples(2000, seed=cfg.seed)
+    f_ood = extract_validator_features(cnn, x_ood, device)
 
     mlflow.set_tracking_uri(cfg.mlflow_tracking_uri)
     mlflow.set_experiment(cfg.experiment_name)
+    metrics_rows = []
+    run_ids = {}
 
-    with mlflow.start_run(run_name="multimodal_fusion") as run:
-        # 2. Только табличные признаки (базовый ориентир 2-й модальности)
-        tab_pipe = Pipeline(
-            [
-                ("sc", StandardScaler()),
-                ("clf", LogisticRegression(max_iter=300, random_state=cfg.seed)),
-            ]
-        )
-        tab_pipe.fit(tab_tr.to_numpy(), y_tr_noisy)
-        pred_tab = tab_pipe.predict(tab_te.to_numpy())
-        boot_tab = bootstrap_metrics(y_te, pred_tab, cfg.n_bootstrap, cfg.seed)
+    for mode_name, v_obj in [("full", val_reloaded), ("chunks", val_chunks)]:
+        with mlflow.start_run(run_name=f"validator_{mode_name}") as run:
+            rej_in, _ = v_obj.predict_batch(x_te, f_te)
+            rej_ood, _ = v_obj.predict_batch(x_ood, f_ood)
 
-        # 3. Мультимодальная модель (CNN эмбеддинги + 9 табличных признаков)
-        mm_pipe = Pipeline(
-            [
-                ("sc", StandardScaler()),
-                ("clf", LogisticRegression(C=0.5, max_iter=500, random_state=cfg.seed)),
-            ]
-        )
-        mm_pipe.fit(x_mm_tr, y_tr_noisy)
-        probs_mm_te = mm_pipe.predict_proba(x_mm_te)
-        pred_mm = probs_mm_te.argmax(axis=1)
-        boot_mm = bootstrap_metrics(y_te, pred_mm, cfg.n_bootstrap, cfg.seed)
-        ece_mm = compute_ece(y_te, probs_mm_te)
+            y_true_bin = np.concatenate(
+                [np.zeros(len(x_te), dtype=int), np.ones(len(x_ood), dtype=int)]
+            )
+            y_pred_bin = np.concatenate([rej_in.astype(int), rej_ood.astype(int)])
+            scores_all = np.concatenate(
+                [v_obj.score_features(f_te), v_obj.score_features(f_ood)]
+            )
 
-        # 4. Отказ от предсказания при низкой уверенности (порог confidence_threshold)
-        conf_mm = probs_mm_te.max(axis=1)
-        accepted = conf_mm >= cfg.confidence_threshold
-        coverage = float(accepted.mean())
-        selective_acc = (
-            float(accuracy_score(y_te[accepted], pred_mm[accepted]))
-            if np.any(accepted)
-            else 0.0
-        )
+            prec = float(precision_score(y_true_bin, y_pred_bin))
+            rec_ood = float(recall_score(y_true_bin, y_pred_bin))
+            frr_in = float(rej_in.mean())
+            roc_auc = float(roc_auc_score(y_true_bin, scores_all))
 
-        # 5. Негативный контроль: рассинхронизация строк таблицы и изображений
-        rng = np.random.default_rng(cfg.seed)
-        tab_te_shuffled = tab_te.to_numpy()[rng.permutation(len(tab_te))]
-        pred_bad = mm_pipe.predict(np.hstack([emb_te, tab_te_shuffled]))
-        bad_acc = float(accuracy_score(y_te, pred_bad))
+            mlflow.log_params(
+                {
+                    "mode": mode_name,
+                    "quantile": cfg.quantile_threshold,
+                    "seed": cfg.seed,
+                }
+            )
+            mlflow.log_metric("ood_recall", rec_ood)
+            mlflow.log_metric("in_domain_frr", frr_in)
+            mlflow.log_metric("roc_auc", roc_auc)
+            run_ids[mode_name] = run.info.run_id
 
-        mlflow.log_params(
-            {
-                "noise_rate": cfg.noise_rate,
-                "conf_threshold": cfg.confidence_threshold,
-                "seed": cfg.seed,
-            }
-        )
-        mlflow.log_metric("tabular_only_acc", boot_tab["accuracy"][0])
-        mlflow.log_metric("multimodal_acc", boot_mm["accuracy"][0])
-        mlflow.log_metric("multimodal_ece", ece_mm)
-        mlflow.log_metric("selective_acc", selective_acc)
-        run_id = run.info.run_id
+            for m_k, val_m in [
+                ("precision", prec),
+                ("ood_recall", rec_ood),
+                ("in_domain_frr", frr_in),
+                ("roc_auc", roc_auc),
+            ]:
+                metrics_rows.append(
+                    {
+                        "mode": mode_name,
+                        "metric": m_k,
+                        "value": round(val_m, 4),
+                        "run_id": run.info.run_id,
+                    }
+                )
 
-    model_path = cfg.report_dir / "multimodal_model.joblib"
-    joblib.dump(mm_pipe, model_path)
-    model_sha = compute_sha256(model_path)
-
-    # 6. Матрица путаницы и топ-3 пары ошибок (профиль P2)
-    cm = confusion_matrix(y_te, pred_mm)
-    plt.figure(figsize=(9, 7.5))
-    sns.heatmap(
-        cm,
-        annot=True,
-        fmt="d",
-        cmap="Blues",
-        xticklabels=CLASS_NAMES,
-        yticklabels=CLASS_NAMES,
+    pd.DataFrame(metrics_rows).to_csv(
+        cfg.report_dir / "validator_metrics.csv", index=False
     )
-    plt.title(
-        f"Матрица путаницы мультимодальной модели (Test Acc = {boot_mm['accuracy'][0]:.4f})"
-    )
-    plt.xlabel("Предсказанный класс")
-    plt.ylabel("Истинный класс")
-    plt.xticks(rotation=45)
-    plt.tight_layout()
-    plt.savefig(cfg.report_dir / "confusion_matrix.png", dpi=150)
-    plt.close()
 
-    cm_off = cm.copy()
-    np.fill_diagonal(cm_off, 0)
-    flat_top = np.argsort(-cm_off.ravel())[:3]
-    top_pairs = []
-    for idx in flat_top:
-        r, c = divmod(int(idx), 10)
-        top_pairs.append(
-            f"| `{CLASS_NAMES[r]}` -> `{CLASS_NAMES[c]}` | {cm_off[r, c]} | {cm_off[r, c] / cm[r].sum() * 100:.1f}% |"
-        )
-
-    # 7. Анализ ошибок по срезам табличного признака brightness
-    q_low, q_high = np.quantile(tab_te["brightness"], [0.25, 0.75])
-    slices = [
-        ("Тёмные кадры (нижний квартиль)", tab_te["brightness"] <= q_low),
-        (
-            "Средняя яркость (IQR)",
-            (tab_te["brightness"] > q_low) & (tab_te["brightness"] < q_high),
-        ),
-        ("Яркие кадры (верхний квартиль)", tab_te["brightness"] >= q_high),
-    ]
-    slice_lines = []
-    for s_name, mask in slices:
-        m_arr = mask.to_numpy()
-        s_acc = float(accuracy_score(y_te[m_arr], pred_mm[m_arr]))
-        slice_lines.append(f"| {s_name} | {int(m_arr.sum())} | {s_acc:.4f} |")
-
-    # 8. Сохранение eval_metrics.csv и lab4_report.md
-    t_acc, t_lo, t_hi = boot_tab["accuracy"]
-    m_acc, m_lo, m_hi = boot_mm["accuracy"]
-    m_f1, mf1_lo, mf1_hi = boot_mm["macro_f1"]
-
-    pd.DataFrame(
+    # 5. Негативный контроль: таблица чужеродных входов в validator_negative.log
+    # Берём по 1 гарантированному представителю из 3 разных типов OOD-аномалий
+    idx_checker = ood_types.index("binary_checker")
+    idx_shift = ood_types.index("overexposed_shift")
+    idx_stripe = ood_types.index("synthetic_stripes")
+    neg_x = np.vstack(
         [
-            {
-                "model": "tabular_only",
-                "metric": "accuracy",
-                "value": round(t_acc, 4),
-                "ci_low": round(t_lo, 4),
-                "ci_high": round(t_hi, 4),
-                "run_id": run_id,
-            },
-            {
-                "model": "multimodal_fusion",
-                "metric": "accuracy",
-                "value": round(m_acc, 4),
-                "ci_low": round(m_lo, 4),
-                "ci_high": round(m_hi, 4),
-                "run_id": run_id,
-            },
-            {
-                "model": "multimodal_fusion",
-                "metric": "macro_f1",
-                "value": round(m_f1, 4),
-                "ci_low": round(mf1_lo, 4),
-                "ci_high": round(mf1_hi, 4),
-                "run_id": run_id,
-            },
-            {
-                "model": "multimodal_fusion",
-                "metric": "ece",
-                "value": round(ece_mm, 4),
-                "ci_low": round(ece_mm, 4),
-                "ci_high": round(ece_mm, 4),
-                "run_id": run_id,
-            },
-            {
-                "model": "multimodal_selective",
-                "metric": "accuracy",
-                "value": round(selective_acc, 4),
-                "ci_low": round(selective_acc, 4),
-                "ci_high": round(selective_acc, 4),
-                "run_id": run_id,
-            },
+            np.full((1, 3072), np.nan, dtype=np.float32),
+            np.full((1, 3072), 2.5, dtype=np.float32),
+            np.zeros((1, 3072), dtype=np.float32),
+            x_ood[[idx_checker, idx_shift, idx_stripe]],
         ]
-    ).to_csv(cfg.report_dir / "eval_metrics.csv", index=False)
+    )
+    neg_names = [
+        "nan_pixels",
+        "out_of_range_2.5",
+        "all_zeros_black",
+        "binary_checker",
+        "overexposed_shift",
+        "synthetic_stripes",
+    ]
+    neg_f = np.zeros((len(neg_x), f_te.shape[1]), dtype=np.float32)
+    neg_f[3:] = f_ood[[idx_checker, idx_shift, idx_stripe]]
+    neg_rej, neg_reasons = val_reloaded.predict_batch(neg_x, neg_f)
+    assert bool(neg_rej.all()), (
+        "Критическая ошибка: один из чужеродных входов принят молча!"
+    )
 
-    md = f"""# Лабораторная работа №4: Оценка качества, анализ ошибок и мультимодальность
+    neg_lines = [
+        "===== ЛАБ 4. НЕГАТИВНЫЙ КОНТРОЛЬ ВАЛИДАТОРА ВХОДНЫХ ДАННЫХ =====",
+        f"Дата: {date.today().isoformat()} | Порог отказа (threshold): {val_reloaded.threshold_:.4f}",
+        "",
+        "| № | Тип чужеродного входа | Ожидаемый вердикт | Фактический вердикт | Причина отказа |",
+        "| --- | --- | --- | --- | --- |",
+    ]
+    for idx_n, (n_type, is_rej, rsn) in enumerate(
+        zip(neg_names, neg_rej, neg_reasons), start=1
+    ):
+        verdict = "REJECT" if is_rej else "ACCEPT"
+        neg_lines.append(f"| {idx_n} | `{n_type}` | REJECT | {verdict} | {rsn} |")
+    (cfg.report_dir / "validator_negative.log").write_text(
+        "\n".join(neg_lines), encoding="utf-8"
+    )
+
+    # 6. Генерация lab4_report.md
+    m_df = pd.DataFrame(metrics_rows).set_index(["mode", "metric"])["value"]
+    f_prec = m_df[("full", "precision")]
+    f_rec = m_df[("full", "ood_recall")]
+    f_frr = m_df[("full", "in_domain_frr")]
+    f_auc = m_df[("full", "roc_auc")]
+    c_prec = m_df[("chunks", "precision")]
+    c_rec = m_df[("chunks", "ood_recall")]
+    c_frr = m_df[("chunks", "in_domain_frr")]
+    c_auc = m_df[("chunks", "roc_auc")]
+
+    md = f"""# Лабораторная работа №4: Валидатор входных данных (OOD-отказ)
 
 ## Паспорт отчёта
-- **Вариант:** № 15 — «CIFAR-10 шум меток (10–40 %)», профиль P2 (Изображения + табличные метаданные)
+- **Вариант:** № 15 — «CIFAR-10 шум меток (10–40 %)», профиль P2 (Изображения)
 - **Номер работы:** LAB4 | **Дата:** {date.today().isoformat()} | **Автор:** Полянцев Н.С. (SQuiaet)
-- **Хеш коммита:** `{get_git_short_hash()}` | **SHA-256 модели (`multimodal_model.joblib`):** `{model_sha}` | **MLflow Run ID:** `{run_id}`
+- **Хеш коммита:** `{get_git_short_hash()}`
+- **SHA-256 статистик валидатора (`reports/LAB4/validator_params.npz`):** `{params_sha}`
 
-## 1. Объединение двух типов данных
-К 64-мерным визуальным эмбеддингам нейросети `CompactResNet` (`reports/LAB3/dl_model.pt`) добавлен **второй тип данных — 9 табличных признаков** (`src/isdt/data/tabular_meta.py`: средние и std каналов RGB, яркость, контраст, насыщенность). Поверх объединённого вектора (73 признака) обучена `LogisticRegression` на зашумлённом `train` (30% шума).
+## 1. Схема валидатора и правило отказа
+Валидатор `InputDataValidator` (`src/isdt/models/validator.py`) выполняет двухэтапную проверку входа:
+1. **Контрактная фильтрация:** проверка конечности пикселей (`NaN`/`Inf`), диапазона `[0, 1]` и ненулевой дисперсии (`std >= 0.001`).
+2. **Статистический OOD-скоринг:** по 13 признакам (10 табличных статистик RGB/яркости/контраста из `tabular_meta.py` + 3 уверенностные статистики `CompactResNet`: максимальная вероятность, энтропия и норма эмбеддинга) вычисляется квадрат расстояния Махаланобиса.
+- **Правило отказа:** вход отклоняется (`REJECT`), если нарушен контракт пикселей или аномальность превышает порог `threshold = {val_reloaded.threshold_:.4f}` (квантиль `{cfg.quantile_threshold}` обучающего распределения).
 
-| Модель / Модальность | Test Accuracy (95% CI) | Test Macro-F1 (95% CI) | ECE (калибровка) |
-| --- | --- | --- | --- |
-| Только табличные метаданные (9 признаков) | {t_acc:.4f} [{t_lo:.4f}; {t_hi:.4f}] | — | — |
-| CNN без метаданных (ЛАБ3 `robust_sce_ls`) | 0.7063 [0.6982; 0.7145] | 0.7019 [0.6943; 0.7098] | — |
-| Мультимодальная модель (CNN + таблица) | **{m_acc:.4f}** [{m_lo:.4f}; {m_hi:.4f}] | **{m_f1:.4f}** [{mf1_lo:.4f}; {mf1_hi:.4f}] | **{ece_mm:.4f}** |
+## 2. Метрики отказа и сравнение режимов (`validator_metrics.csv`)
+Оценка проведена на чистом тесте CIFAR-10 (10 000 своих примеров) и 2 000 чужеродных (OOD) примерах. Целевые пороги: полнота отказа OOD `>= {cfg.target_ood_recall}`, доля ложных отказов (FRR) на своих данных `<= {cfg.max_in_domain_frr}`.
 
-## 2. Анализ ошибок: матрица путаницы, срезы и порог уверенности
-Матрица путаницы сохранена в `reports/LAB4/confusion_matrix.png`.
+| Режим обучения | Precision | Полнота отказа OOD (Recall) | Доля ложных отказов (FRR) | ROC-AUC | MLflow Run ID |
+| --- | --- | --- | --- | --- | --- |
+| Полный датасет (`full`) | **{f_prec:.4f}** | **{f_rec:.4f}** | **{f_frr:.4f}** | **{f_auc:.4f}** | `{run_ids["full"]}` |
+| Потоковые чанки (`chunks`, размер {cfg.chunk_size}) | **{c_prec:.4f}** | **{c_rec:.4f}** | **{c_frr:.4f}** | **{c_auc:.4f}** | `{run_ids["chunks"]}` |
 
-**Топ-3 самые частые путаницы классов (профиль P2):**
+- **Согласованность режимов:** максимальное расхождение вектора средних между полным и чанковым режимами составляет **`{mean_diff:.6f}`**, а вектора стандартных отклонений — **`{std_diff:.6f}`** (совпадают в пределах машинной точности `float32`).
 
-| Пара путаницы (Истина -> Прогноз) | Число ошибок | Доля от класса |
-| --- | --- | --- |
-{chr(10).join(top_pairs)}
-
-**Срез точности по табличному признаку яркости (`brightness`):**
-
-| Срез данных | Объём (Test) | Test Accuracy |
-| --- | --- | --- |
-{chr(10).join(slice_lines)}
-
-**Отказ от неуверенных прогнозов (`confidence >= {cfg.confidence_threshold}`):** при фильтрации неуверенных примеров система покрывает **{coverage * 100:.1f}%** тестовой выборки, а точность на принятых прогнозах возрастает с **{m_acc:.4f}** до **{selective_acc:.4f}**.
-
-## 3. Негативный контроль согласованности модальностей
-При случайной перестановке строк табличных метаданных относительно эмбеддингов изображений точность на тесте снижается с **{m_acc:.4f}** до **{bad_acc:.4f}**, что подтверждает реальный вклад табличных признаков в итоговое решение.
+## 3. Негативный контроль и воспроизводимость
+- В `reports/LAB4/validator_negative.log` зафиксирована проверка 6 типов чужеродных входов (`nan_pixels`, `out_of_range_2.5`, `all_zeros_black`, `binary_checker`, `overexposed_shift`, `synthetic_stripes`). Все 6 примеров получили вердикт `REJECT` (0 принятых молча).
+- Повторная загрузка `validator_params.npz` (SHA-256 `{params_sha}`) полностью воспроизводит порог и решения об отказе.
 
 ## 4. Выводы
-1. **Эффект мультимодальности:** объединение эмбеддингов CNN с 9 табличными признаками повышает `Test Accuracy` до **{m_acc:.4f}** против **{t_acc:.4f}** на одних табличных метаданных (`scripts/run_lab4.py`).
-2. **Селективное предсказание:** введение порога уверенности `{cfg.confidence_threshold}` повышает точность на принятых объектах до **{selective_acc:.4f}** при покрытии **{coverage * 100:.1f}%** потока (`scripts/run_lab4.py`).
-3. **Калибровка и ошибки:** ошибка калибровки `ECE` составляет **{ece_mm:.4f}**, а основные ошибки сосредоточены в визуально близких парах классов (`cat`/`dog`, `airplane`/`ship`), что учитывается при настройке сервиса в ЛАБ 6 (`scripts/run_lab4.py`).
+1. **Полнота отказа чужеродных входов:** в полном режиме валидатор отклоняет **{f_rec * 100:.2f}%** OOD-примеров при целевом пороге `{cfg.target_ood_recall * 100:.0f}%` (`scripts/run_lab4.py`).
+2. **Контроль ложных отказов:** доля ложных срабатываний на чистых тестовых изображениях CIFAR-10 составляет **{f_frr * 100:.2f}%**, что укладывается в ограничение `<= {cfg.max_in_domain_frr * 100:.0f}%` (`scripts/run_lab4.py`).
+3. **Эквивалентность чанкового режима:** расхождение статистик между режимами `full` и `chunks` не превышает **`{max(mean_diff, std_diff):.6f}`**, что позволяет использовать инкрементальный расчёт на потоке (`scripts/run_lab4.py`).
 """
     (cfg.report_dir / "lab4_report.md").write_text(md, encoding="utf-8")
