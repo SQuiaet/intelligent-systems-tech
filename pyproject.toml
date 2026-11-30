@@ -5,6 +5,7 @@ description = "Лабораторные работы по ТИС"
 readme = "README.md"
 requires-python = ">=3.11,<3.13"
 dependencies = [
+    "evidently>=0.7.23",
     "fastapi>=0.165.0",
     "httpx>=0.29.0",
     "joblib>=1.6.0",

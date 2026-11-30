@@ -137,3 +137,12 @@
 - [Реестр версий моделей с историей статусов (Registry)](reports/LAB6/registry.json)
 - [Текстовый лог сервиса мониторинга](reports/LAB6/monitor.log)
 - [Графический дашборд мониторинга](reports/LAB6/monitoring_dashboard.png)
+
+## 📊 Результаты ЛАБ7
+
+- **Параллельный FastAPI-сервис и мониторинг дрейфа:** пакетный адрес `POST /predict/batch` на `joblib.Parallel` (бенчмарк с прогревом и 3 повторами) и оконный наблюдатель дрейфа `evidently` (`PSI`/`KS` признаков и `CSI` предсказаний: **0** ложных тревог на чистом потоке, детекция всех 3 сценариев дрейфа в первом же окне с задержкой **100 объектов**).
+- **Запуск:** `uv run python scripts/run_lab7.py`
+- [Итоговый отчет ЛАБ7](reports/LAB7/lab7_report.md)
+- [Результаты параллельного бенчмарка (Parallel Benchmark)](reports/LAB7/parallel_benchmark.csv)
+- [Метрики дрейфа по скользящим окнам (Drift Metrics)](reports/LAB7/drift_metrics.csv)
+- [Интерактивный HTML-отчёт Evidently](reports/LAB7/evidently_drift_report.html)
