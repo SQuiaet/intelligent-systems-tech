@@ -1,11 +1,11 @@
-===== ЛАБ 4. НЕГАТИВНЫЙ КОНТРОЛЬ ВАЛИДАТОРА ВХОДНЫХ ДАННЫХ =====
-Дата: 2026-11-29 | Порог отказа (threshold): 29.0268
+===== ЛАБ 4. НЕГАТИВНЫЙ КОНТРОЛЬ МОДЕЛИ-ВАЛИДАТОРА =====
+Дата: 2026-11-30 | Порог расстояния: 29.0268 | Порог достоверности модели: 0.21
 
-| № | Тип чужеродного входа | Ожидаемый вердикт | Фактический вердикт | Причина отказа |
+| № | Категория чужеродного входа | Ожидаемый вердикт | Фактический вердикт | Причина отказа |
 | --- | --- | --- | --- | --- |
-| 1 | `nan_pixels` | REJECT | REJECT | REJECT: NaN/Inf в пикселях |
-| 2 | `out_of_range_2.5` | REJECT | REJECT | REJECT: выход за [0, 1] (min=2.50, max=2.50) |
-| 3 | `all_zeros_black` | REJECT | REJECT | REJECT: вырожденный/пустой кадр (std < 0.001) |
-| 4 | `binary_checker` | REJECT | REJECT | REJECT: OOD score=749.80 > threshold=29.03 |
-| 5 | `overexposed_shift` | REJECT | REJECT | REJECT: OOD score=41.86 > threshold=29.03 |
-| 6 | `synthetic_stripes` | REJECT | REJECT | REJECT: OOD score=959.34 > threshold=29.03 |
+| 1 | `outlier_nan_pixels` | REJECT | REJECT | REJECT [Выброс]: нечисловые значения NaN/Inf |
+| 2 | `range_exceeded_2.5` | REJECT | REJECT | REJECT [Выброс]: пиксели вне [0, 1] или нулевая дисперсия (std=0.0000) |
+| 3 | `zero_variance_black` | REJECT | REJECT | REJECT [Выброс]: пиксели вне [0, 1] или нулевая дисперсия (std=0.0000) |
+| 4 | `mean_shift_bright` | REJECT | REJECT | REJECT [Расстояние]: Mahalanobis=43.35 > threshold=29.03 |
+| 5 | `foreign_category_checker` | REJECT | REJECT | REJECT [Диапазон]: статистики признаков вышли за обучающие границы [min, max] |
+| 6 | `label_flip_ambiguous_mix` | REJECT | REJECT | REJECT [Достоверность модели]: confidence=0.156 < min_confidence=0.21 |

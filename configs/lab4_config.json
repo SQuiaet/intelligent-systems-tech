@@ -4,10 +4,12 @@
   "report_dir": "reports/LAB4",
   "mlflow_tracking_uri": "sqlite:///mlruns/mlflow.db",
   "experiment_name": "lab4_input_validator",
-  "val_ratio": 0.2,
+  "distance_method": "mahalanobis_pixel_stats",
+  "distance_quantile": 0.96,
+  "min_model_confidence": 0.25,
   "chunk_size": 2000,
+  "val_ratio": 0.2,
   "target_ood_recall": 0.95,
   "max_in_domain_frr": 0.05,
-  "quantile_threshold": 0.96,
   "seed": 42
 }
