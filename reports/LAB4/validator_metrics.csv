@@ -1,0 +1,9 @@
+mode,metric,value,run_id
+full,precision,0.8288,abeb84a13f92497eb4a46a14c18f70dd
+full,ood_recall,1.0,abeb84a13f92497eb4a46a14c18f70dd
+full,in_domain_frr,0.0413,abeb84a13f92497eb4a46a14c18f70dd
+full,roc_auc,0.9959,abeb84a13f92497eb4a46a14c18f70dd
+chunks,precision,0.823,efd29ec3fff74b6a96e170f134a707e0
+chunks,ood_recall,1.0,efd29ec3fff74b6a96e170f134a707e0
+chunks,in_domain_frr,0.043,efd29ec3fff74b6a96e170f134a707e0
+chunks,roc_auc,0.9959,efd29ec3fff74b6a96e170f134a707e0

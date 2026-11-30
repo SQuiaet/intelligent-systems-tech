@@ -5,6 +5,8 @@ description = "Лабораторные работы по ТИС"
 readme = "README.md"
 requires-python = ">=3.11,<3.13"
 dependencies = [
+    "fastapi>=0.165.0",
+    "httpx>=0.29.0",
     "joblib>=1.6.0",
     "kaggle>=2.2.4",
     "matplotlib>=3.11.2",
