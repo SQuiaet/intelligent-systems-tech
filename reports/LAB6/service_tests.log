@@ -3,7 +3,7 @@ platform linux -- Python 3.11.9, pytest-9.1.1, pluggy-1.6.0 -- /home/squiaet/pro
 cachedir: .pytest_cache
 rootdir: /home/squiaet/projects/study/intelligent-systems-tech
 configfile: pyproject.toml
-plugins: platformdirs-4.13.0, cov-7.1.0, anyio-4.16.0
+plugins: platformdirs-4.13.0, Faker-40.63.0, cov-7.1.0, anyio-4.16.0
 collecting ... collected 3 items
 
 tests/test_lab6_service.py::test_contract_validation_422 PASSED          [ 33%]
@@ -16,5 +16,5 @@ tests/test_lab6_service.py::test_load_100_requests_and_zero_downtime_switch PASS
     from starlette.testclient import TestClient as TestClient  # noqa
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-========================= 3 passed, 1 warning in 4.32s =========================
+========================= 3 passed, 1 warning in 4.66s =========================
 

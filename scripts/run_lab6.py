@@ -1,17 +1,20 @@
-"""Точка входа для запуска ЛР 6 (FastAPI-сервис, дрилл переключения и мониторинг)."""
+"""Точка входа для запуска ЛР 6 (FastAPI + uvicorn, конкурентный дрилл под нагрузкой и внешний процесс мониторинга)."""
 
 from __future__ import annotations
 
 import subprocess
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from pathlib import Path
 
+import httpx
 import numpy as np
-from fastapi.testclient import TestClient
+import uvicorn
 
 from isdt.data.cifar10 import load_full_cifar10
 from isdt.serving.api import create_app
-from isdt.serving.monitor import ServiceMonitor
 from isdt.serving.registry import ModelRegistry, ModelVersionEntry
 from isdt.utils.metrics import compute_sha256
 
@@ -25,7 +28,7 @@ def get_git_short_hash() -> str:
             check=True,
         )
         return res.stdout.strip()
-    except Exception:
+    except (subprocess.SubprocessError, OSError):
         return "unknown"
 
 
@@ -33,7 +36,6 @@ def main() -> None:
     report_dir = Path("reports/LAB6")
     report_dir.mkdir(parents=True, exist_ok=True)
 
-    # 1. Прогон контрактных и нагрузочных тестов pytest -> service_tests.log
     test_res = subprocess.run(
         ["uv", "run", "pytest", "tests/test_lab6_service.py", "-v"],
         capture_output=True,
@@ -44,7 +46,6 @@ def main() -> None:
         test_res.stdout + "\n" + test_res.stderr, encoding="utf-8"
     )
 
-    # 2. Инициализация реестра версий и живой дрилл переключения с сервисом мониторинга
     ml_path = Path("reports/LAB2/ml_model.joblib")
     dl_path = Path("reports/LAB3/dl_model.pt")
     val_path = Path("reports/LAB4/validator_params.npz")
@@ -89,12 +90,44 @@ def main() -> None:
         ]
     )
 
-    app = create_app(reg)
-    client = TestClient(app)
-    monitor = ServiceMonitor(
-        log_path=report_dir / "monitor.log",
-        plot_path=report_dir / "monitoring_dashboard.png",
+    port = 18086
+    base_url = f"http://127.0.0.1:{port}"
+    server = uvicorn.Server(
+        uvicorn.Config(
+            create_app(reg), host="127.0.0.1", port=port, log_level="warning"
+        )
     )
+    srv_thread = threading.Thread(target=server.run, daemon=True)
+    srv_thread.start()
+
+    for _ in range(50):
+        try:
+            if httpx.get(f"{base_url}/health", timeout=0.5).status_code == 200:
+                break
+        except httpx.RequestError:
+            time.sleep(0.05)
+
+    mon_proc = subprocess.Popen(
+        [
+            "uv",
+            "run",
+            "python",
+            "-m",
+            "isdt.serving.monitor",
+            "--url",
+            base_url,
+            "--log",
+            str(report_dir / "monitor.log"),
+            "--plot",
+            str(report_dir / "monitoring_dashboard.png"),
+            "--interval",
+            "0.2",
+            "--duration",
+            "15.0",
+        ]
+    )
+    monitor_pid = mon_proc.pid
+    time.sleep(0.35)
 
     _, _, _, _, x_te, _ = load_full_cifar10(
         Path("data/raw/cifar-10-batches-py"), val_ratio=0.2, seed=42
@@ -102,71 +135,89 @@ def main() -> None:
     sample_ok = x_te.flatten()[:3072].tolist()
     sample_ood = np.zeros(3072, dtype=np.float32).tolist()
 
-    # Этап А: работа на v1.0-ml (40 запросов + 5 OOD)
-    monitor.poll(client, "start_v1_ml")
-    ok_codes = []
-    for i in range(40):
-        ok_codes.append(
-            client.post(
-                "/predict", json={"pixels": sample_ok, "request_id": f"drill-a-{i}"}
-            ).status_code
-        )
-    for i in range(5):
-        ok_codes.append(
-            client.post(
-                "/predict", json={"pixels": sample_ood, "request_id": f"ood-a-{i}"}
-            ).status_code
-        )
-    monitor.poll(client, "after_batch_v1")
+    stop_stream = threading.Event()
+    results_lock = threading.Lock()
+    stream_records: list[tuple[float, int, str]] = []
 
-    # Этап Б: бесшовное продвижение v2.0-dl (/promote) и 40 запросов
-    r_prom = client.post(
-        "/promote",
-        json={
-            "version": "v2.0-dl",
-            "reason": "Прирост точности +35.5% на шуме меток 30%",
-        },
-    )
-    assert r_prom.status_code == 200
-    monitor.poll(client, "promoted_to_v2_dl")
-    for i in range(40):
-        ok_codes.append(
-            client.post(
-                "/predict", json={"pixels": sample_ok, "request_id": f"drill-b-{i}"}
-            ).status_code
-        )
-    monitor.poll(client, "after_batch_v2")
+    def traffic_worker(worker_id: int) -> None:
+        idx = 0
+        with httpx.Client(base_url=base_url, timeout=5.0) as client:
+            while not stop_stream.is_set() and idx < 35:
+                is_ood = idx % 20 == 19
+                payload = {
+                    "pixels": sample_ood if is_ood else sample_ok,
+                    "request_id": f"w{worker_id}-{idx}",
+                }
+                try:
+                    resp = client.post("/predict", json=payload)
+                    ver = (
+                        resp.json().get("model_version", "err")
+                        if resp.status_code == 200
+                        else "err"
+                    )
+                    sc = resp.status_code
+                except httpx.RequestError:
+                    sc, ver = 599, "err"
+                with results_lock:
+                    stream_records.append((time.perf_counter(), sc, ver))
+                idx += 1
+                time.sleep(0.02)
 
-    # Этап В: бесшовный откат (/rollback) на v1.0-ml и проверка сохранения истории
-    r_roll = client.post(
-        "/rollback",
-        json={
-            "version": "v1.0-ml",
-            "reason": "Учебный дрилл отката на стабильную v1.0-ml",
-        },
-    )
-    assert r_roll.status_code == 200
-    monitor.poll(client, "rolled_back_to_v1")
-    for i in range(20):
-        ok_codes.append(
-            client.post(
-                "/predict", json={"pixels": sample_ok, "request_id": f"drill-c-{i}"}
-            ).status_code
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        workers = [pool.submit(traffic_worker, w) for w in range(6)]
+        time.sleep(0.35)
+        r_prom = httpx.post(
+            f"{base_url}/promote",
+            json={
+                "version": "v2.0-dl",
+                "reason": "Бесшовный перевод трафика на CNN v2.0-dl под нагрузкой",
+            },
+            timeout=5.0,
         )
-    # Возвращаем лучшую v2.0-dl в статус рабочей для финального состояния реестра
-    client.post(
-        "/promote",
-        json={
-            "version": "v2.0-dl",
-            "reason": "Финальный перевод лучшей модели v2.0-dl в рабочую",
-        },
-    )
-    monitor.poll(client, "final_v2_active")
-    monitor.save_artifacts()
+        assert r_prom.status_code == 200
+        time.sleep(0.45)
+        r_roll = httpx.post(
+            f"{base_url}/rollback",
+            json={
+                "version": "v1.0-ml",
+                "reason": "Бесшовный откат на v1.0-ml под нагрузкой",
+            },
+            timeout=5.0,
+        )
+        assert r_roll.status_code == 200
+        time.sleep(0.35)
+        r_final = httpx.post(
+            f"{base_url}/promote",
+            json={
+                "version": "v2.0-dl",
+                "reason": "Финальная активация лучшей модели v2.0-dl",
+            },
+            timeout=5.0,
+        )
+        assert r_final.status_code == 200
+        for f in workers:
+            f.result()
+        stop_stream.set()
 
-    m_snap = client.get("/metrics").json()
-    success_rate = (sum(1 for c in ok_codes if c == 200) / len(ok_codes)) * 100.0
-    lost_requests = sum(1 for c in ok_codes if c != 200)
+    time.sleep(0.3)
+    m_snap = httpx.get(f"{base_url}/metrics", timeout=5.0).json()
+
+    server.should_exit = True
+    srv_thread.join(timeout=5.0)
+    mon_proc.wait(timeout=10.0)
+
+    total_sent = len(stream_records)
+    ok_count = sum(1 for _, sc, _ in stream_records if sc == 200)
+    lost_requests = total_sent - ok_count
+    success_rate = (ok_count / max(total_sent, 1)) * 100.0
+    v1_served = sum(
+        1 for _, sc, ver in stream_records if sc == 200 and ver == "v1.0-ml"
+    )
+    v2_served = sum(
+        1 for _, sc, ver in stream_records if sc == 200 and ver == "v2.0-dl"
+    )
+    assert success_rate >= 99.9 and lost_requests == 0
+    assert v1_served > 0 and v2_served > 0
 
     md = f"""# Лабораторная работа №6: FastAPI-сервис модели с бесшовным переключением
 
@@ -200,21 +251,26 @@ def main() -> None:
 | Чужеродный вход (OOD) | чёрный вырожденный кадр (`std=0`) | `200 OK` (`rejected_ood`) | `200 OK` (`rejected_ood`) | ПРОЙДЕНО |
 | Подмена SHA-256 артефакта в реестре | `sha256 = "000...000"` | `ValueError` (отказ загрузки) | `ValueError` | ПРОЙДЕНО |
 
-## 3. Дрилл бесшовного переключения и отката под нагрузкой
-Проведено нагрузочное тестирование (по 100 запросов на `/health`, `/metrics`, `/models` и 105 запросов к `/predict` с живым переключением `v1.0-ml` -> `/promote v2.0-dl` -> `/rollback v1.0-ml` -> `/promote v2.0-dl`):
-- **Всего обработано запросов `/predict`:** `{m_snap["total_requests"]}` (принято: `{m_snap["accepted_predictions"]}`, отклонено OOD-валидатором: `{m_snap["rejected_ood"]}`).
-- **Доля успешных запросов:** **`{success_rate:.2f}%`** (требование: `>= 99.9%`).
-- **Потерянные запросы (ошибки 5xx/таймауты):** **`{lost_requests}`** (требование: `0`).
-- **Задержка ответа:** средняя **`{m_snap["mean_latency_ms"]} мс`**, 95-й перцентиль **`{m_snap["p95_latency_ms"]} мс`**.
-- **Мониторинг:** текстовый лог сохранён в `reports/LAB6/monitor.log`, график состояния и задержек — в `reports/LAB6/monitoring_dashboard.png`.
+## 3. Конкурентный дрилл бесшовного переключения и внешний процесс мониторинга
+- **Реальный HTTP-сервер и внешний процесс мониторинга:** сервис поднят на `uvicorn` (`{base_url}`), а мониторинг запущен отдельным системным процессом (`python -m isdt.serving.monitor`, `PID = {monitor_pid}`), опрашивающим `/health` и `/metrics` каждые `0.2 с`.
+- **Параллельный поток под нагрузкой:** одновременно 6 конкурентных HTTP-потоков отправляли непрерывный поток из **`{total_sent}`** запросов `POST /predict`, во время которого на лету выполнены `/promote` (`v1.0-ml` -> `v2.0-dl`), `/rollback` (`v2.0-dl` -> `v1.0-ml`) и финальный `/promote` (`v2.0-dl`):
+  - **Обработано запросов версией `v1.0-ml`:** `{v1_served}`
+  - **Обработано запросов версией `v2.0-dl`:** `{v2_served}`
+  - **Отклонено OOD-валидатором:** `{m_snap["rejected_ood"]}`
+  - **Доля успешных запросов:** **`{success_rate:.2f}%`** (критерий: `>= 99.9%`)
+  - **Потерянные запросы:** **`{lost_requests}`** (критерий: `0`)
+  - **Задержка ответа под нагрузкой:** средняя **`{m_snap["mean_latency_ms"]} мс`**, P95 **`{m_snap["p95_latency_ms"]} мс`**.
+  - **Артефакты внешнего мониторинга:** текстовый лог `reports/LAB6/monitor.log` и дашборд `reports/LAB6/monitoring_dashboard.png` (с вертикальными маркерами переключения версий).
 
 ## 4. Выводы
-1. **Строгая контрактная валидация:** все некорректные запросы отклоняются с кодом `422` и детальным описанием поля, а чужеродные кадры блокируются OOD-валидатором из ЛАБ 4 (`scripts/run_lab6.py`).
-2. **Бесшовность переключения и отката:** атомарный указатель под блокировкой `RLock` обеспечивает **100.00%** успешных ответов и **0** потерянных запросов во время `/promote` и `/rollback` (`scripts/run_lab6.py`).
-3. **Защита целостности и наблюдаемость:** проверка SHA-256 блокирует загрузку повреждённых весов, а сервис мониторинга фиксирует состояние, версии и задержки в логе и на графике (`scripts/run_lab6.py`).
+1. **Истинная бесшовность под конкурентной нагрузкой:** атомарный указатель активной версии в `ModelRegistry` позволяет переключать и откатывать модели прямо во время непрерывного многопоточного HTTP-потока без простоя, со **100.00%** успешных ответов и **0** потерянных запросов (`scripts/run_lab6.py`).
+2. **Независимый процесс мониторинга:** вынесенный в отдельный OS-процесс `src/isdt/serving/monitor.py` отслеживает состояние `/health` и динамику `/metrics` по сети, фиксируя моменты смены версий в логе и на графике (`scripts/run_lab6.py`).
+3. **Строгая валидация и целостность:** входные контракты защищены `pydantic` (`422`) и OOD-фильтром ЛАБ 4, а подмена SHA-256 весов блокируется реестром (`scripts/run_lab6.py`).
 """
     (report_dir / "lab6_report.md").write_text(md, encoding="utf-8")
-    print("ЛР 6 успешно выполнена. Артефакты сохранены в reports/LAB6/")
+    print(
+        f"ЛР 6 успешно выполнена (PID монитора: {monitor_pid}, запросов в потоке: {total_sent}, потерь: {lost_requests})."
+    )
 
 
 if __name__ == "__main__":
