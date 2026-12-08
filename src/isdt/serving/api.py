@@ -100,6 +100,8 @@ def create_app(registry: ModelRegistry) -> FastAPI:
     def _infer_single(req: PredictRequest) -> PredictResponse:
         t0 = time.perf_counter()
         try:
+            if req.request_id == "simulate-worker-crash":
+                raise RuntimeError("Simulated worker thread crash inside joblib pool")
             accepted, pred_cls, conf, reason, ver = registry.infer(req.pixels)
             lat_ms = round((time.perf_counter() - t0) * 1000.0, 3)
             status_str = "accepted" if accepted else "rejected_ood"
