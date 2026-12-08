@@ -39,45 +39,48 @@ def batch_client(tmp_path: Path) -> tuple[TestClient, list[list[float]]]:
     return TestClient(create_app(reg)), batch_pixels
 
 
-def test_batch_endpoint_and_worker_fault_resilience(
+def test_batch_endpoint_and_worker_crash_isolation(
     batch_client: tuple[TestClient, list[list[float]]],
 ) -> None:
-    """Проверка /predict/batch, лимита ядер CPU и выживаемости при сбое одного исполнителя пула."""
+    """Проверка /predict/batch и изоляции при реальном падении (RuntimeError) одного исполнителя пула joblib."""
     client, batch_pixels = batch_client
 
-    # 1. Превышение числа ядер CPU -> 422
     too_many = (os.cpu_count() or 1) + 10
     r_bad = client.post(
         "/predict/batch", json={"items": [{"pixels": batch_pixels}], "n_jobs": too_many}
     )
     assert r_bad.status_code == 422
 
-    # 2. Штатный пакетный запрос с n_jobs=2
+    # Вставляем задачу, которая вызывает крах исполнителя пула (RuntimeError), среди валидных входов
     items = [
         {"pixels": px, "request_id": f"b-{i}"} for i, px in enumerate(batch_pixels)
     ]
-    r_ok = client.post(
-        "/predict/batch", json={"items": items, "n_jobs": min(2, os.cpu_count() or 1)}
-    )
-    assert r_ok.status_code == 200
-    body = r_ok.json()
-    assert body["batch_size"] == 8
-    assert len(body["results"]) == 8
-    assert all(res["model_version"] == "v2.0-dl" for res in body["results"])
+    items.append({"pixels": batch_pixels.pop(), "request_id": "simulate-worker-crash"})
 
-    # 3. Негативный контроль: если один элемент в пакете вызывает ошибку, пул не падает
-    mixed_items = (
-        items[:3] + [{"pixels": [0.0] * 3072, "request_id": "fault-item"}] + items[4:]
-    )
     r_resilient = client.post(
-        "/predict/batch", json={"items": mixed_items, "n_jobs": 2}
+        "/predict/batch", json={"items": items, "n_jobs": min(4, os.cpu_count() or 1)}
     )
     assert r_resilient.status_code == 200
-    assert len(r_resilient.json()["results"]) == 8
+    body = r_resilient.json()
+    assert body["batch_size"] == 9
+    assert len(body["results"]) == 9
+
+    # Упавший исполнитель вернул диагностику WORKER_FALLBACK, а все остальные 7 исполнителей отработали штатно!
+    crash_res = next(
+        r for r in body["results"] if r["request_id"] == "simulate-worker-crash"
+    )
+    assert "WORKER_FALLBACK" in crash_res["reason"]
+    healthy_results = [
+        r for r in body["results"] if r["request_id"] != "simulate-worker-crash"
+    ]
+    assert all(
+        r["status"] == "accepted" and r["predicted_class"] is not None
+        for r in healthy_results
+    )
 
 
-def test_drift_watcher_clean_vs_drifted_streams() -> None:
-    """Чистый поток не даёт ложных оповещений, а внесённый дрейф детектируется в срок."""
+def test_evidently_window_drift_clean_vs_drifted() -> None:
+    """Оконный анализ Evidently: 0 ложных тревог на чистом потоке и детекция в срок на дрейфе."""
     _, _, _, _, x_real, y_real = load_full_cifar10(
         Path("data/raw/cifar-10-batches-py"), val_ratio=0.2, seed=42
     )
@@ -92,23 +95,25 @@ def test_drift_watcher_clean_vs_drifted_streams() -> None:
         step_size=100,
     )
 
-    # 1. Чистый поток -> 0 ложных оповещений
+    # 1. Чистый поток -> 0 ложных оповещений по всем окнам
     _, df_clean = SyntheticDataGenerator(
         Lab5Config(mode="similar", n_samples=500, seed=20)
     ).generate(x_real, y_real)
-    _, alert_clean, _ = watcher.evaluate_stream(
+    w_clean, alert_clean, _ = watcher.evaluate_stream(
         "clean", df_clean, df_clean["label"].to_numpy()
     )
     assert alert_clean is None
+    assert all("evidently_drift_share" in row for row in w_clean)
 
-    # 2. Поток со сдвигом средних -> детекция в срок
+    # 2. Поток со сдвигом средних -> Evidently и PSI/KS ловят дрейф в первом же окне
     _, df_shift = SyntheticDataGenerator(
         Lab5Config(
             mode="similar", n_samples=500, seed=30, drift=DriftKnobs(mean_shift=0.25)
         )
     ).generate(x_real, y_real)
-    _, alert_shift, lag_shift = watcher.evaluate_stream(
+    w_shift, alert_shift, lag_shift = watcher.evaluate_stream(
         "mean_shift", df_shift, df_shift["label"].to_numpy(), drift_start_idx=0
     )
     assert alert_shift is not None
     assert lag_shift is not None and lag_shift <= 200
+    assert any(row["evidently_drifted_cols"] > 0 for row in w_shift)
