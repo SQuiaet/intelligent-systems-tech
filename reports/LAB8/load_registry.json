@@ -1,5 +1,5 @@
 {
-  "active_version": "v2.0-dl",
+  "active_version": "v1.0-ml",
   "versions": {
     "v1.0-ml": {
       "version": "v1.0-ml",
@@ -9,12 +9,17 @@
       "metrics": {
         "test_accuracy": 0.351
       },
-      "status": "снята",
+      "status": "рабочая",
       "history": [
         {
-          "timestamp": "2026-12-19T05:54:30.085035+00:00",
+          "timestamp": "2026-12-19T05:59:41.776600+00:00",
           "status": "снята",
           "reason": "Заменена на v2.0-dl: Переход на этап 6.3_clean_dl_par"
+        },
+        {
+          "timestamp": "2026-12-19T05:59:56.382470+00:00",
+          "status": "рабочая",
+          "reason": "Откат (rollback): Переход на этап 6.6_rollback_recovery"
         }
       ]
     },
@@ -26,12 +31,17 @@
       "metrics": {
         "test_accuracy": 0.7063
       },
-      "status": "рабочая",
+      "status": "снята",
       "history": [
         {
-          "timestamp": "2026-12-19T05:54:30.085035+00:00",
+          "timestamp": "2026-12-19T05:59:41.776600+00:00",
           "status": "рабочая",
           "reason": "Переход на этап 6.3_clean_dl_par"
+        },
+        {
+          "timestamp": "2026-12-19T05:59:56.382470+00:00",
+          "status": "снята",
+          "reason": "Заменена на v1.0-ml: Откат (rollback): Переход на этап 6.6_rollback_recovery"
         }
       ]
     }

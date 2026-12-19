@@ -1,5 +1,5 @@
 {
-  "total_files": 101,
+  "total_files": 102,
   "files": [
     {
       "path": "pyproject.toml",
@@ -202,14 +202,19 @@
       "sha256": "991d58b84fcd9796536e890a87ac572c6c349660e63fc355e0d9f90b73f4ebb8"
     },
     {
+      "path": "reports/LAB8/alerts_sample.jsonl",
+      "size_bytes": 5437,
+      "sha256": "a6ccede85772464a4bc7aaba560c3723b48ea67b6538a2a9de6a05301f319446"
+    },
+    {
       "path": "reports/LAB8/cpu_ram_telemetry.png",
-      "size_bytes": 104279,
-      "sha256": "8c540b2afe62bd6398912e89df0eba417dc8e72a9a4177ac1d5f770fd9ddbff0"
+      "size_bytes": 106445,
+      "sha256": "55c779dec729db78ab424cc4c5464c248691e1a57670579866271d3ea810859b"
     },
     {
       "path": "reports/LAB8/defense_checklist.md",
       "size_bytes": 2968,
-      "sha256": "8499bca5e08a36562b5a813a12dc0a5f024cb7f1f8beed99bee8e8f62dbf2d3f"
+      "sha256": "70e2f97007331186ce99dd1fc7c11be3a7cb0710da6843c4d1b2cb6105f6823e"
     },
     {
       "path": "reports/LAB8/e2e_comparison.csv",
@@ -219,7 +224,7 @@
     {
       "path": "reports/LAB8/incidents_log.jsonl",
       "size_bytes": 1336,
-      "sha256": "55ac51e9b9867dfa568ea1b2d09675adb50a8f606d20882e39967f65c23f12df"
+      "sha256": "5444d58d34417bdf05f316ad50e132ea5eec7cc36b43342cab4b0f679a3d4e83"
     },
     {
       "path": "reports/LAB8/install.log",
@@ -228,18 +233,18 @@
     },
     {
       "path": "reports/LAB8/lab8_report.md",
-      "size_bytes": 9470,
-      "sha256": "8fe52c9ceb981c57f95c6f3ea43fafd51de6992d9a6640400a0429606c19b1e1"
+      "size_bytes": 9458,
+      "sha256": "a35b86c0fff92ac1064c355a52317b3c5aa33b91ef478eef5686f043343b85b4"
     },
     {
       "path": "reports/LAB8/load_registry.json",
-      "size_bytes": 1120,
-      "sha256": "24321790a20face384eba1381633c156c0f31e562193faf58e3a91bd15ea1c6a"
+      "size_bytes": 1575,
+      "sha256": "4961aa99559043f7f2332a4801c3982bddaae27d92767cc8f122548acc10ad0c"
     },
     {
       "path": "reports/LAB8/load_stages_metrics.csv",
-      "size_bytes": 550,
-      "sha256": "f4b496147434bda262e515c3021add5abdd07c7ff58ee9c9a9637c0c1231bbe5"
+      "size_bytes": 537,
+      "sha256": "2d1d224d6cd9c1e64987ab2ffc0a60a7ac38d101f181d99f883f003206953434"
     },
     {
       "path": "reports/LAB8/resilience_registry.json",
@@ -248,8 +253,8 @@
     },
     {
       "path": "reports/LAB8/system_telemetry.csv",
-      "size_bytes": 1270,
-      "sha256": "968f6cc2fe9a278242d274d8445fda082a1c6ea296e6ecefb6114a484c3aa1cb"
+      "size_bytes": 1281,
+      "sha256": "dbea4ce7fc65529762bd9a2a577eef8e5c54994c791990152286a909a49bd8a1"
     },
     {
       "path": "configs/lab2_config.json",
@@ -278,8 +283,8 @@
     },
     {
       "path": "src/isdt/cli.py",
-      "size_bytes": 9874,
-      "sha256": "c35de9b4fdc42c4ece26722832b0d79e4b7c18f329a89ea25ac095c164c51f80"
+      "size_bytes": 10823,
+      "sha256": "9785b76a1c021a7dac471cb10a6b3a84e8ae1354a54d4ba37b1d1233db5a0f9c"
     },
     {
       "path": "src/isdt/configs/__init__.py",
@@ -373,8 +378,8 @@
     },
     {
       "path": "src/isdt/pipelines/lab8.py",
-      "size_bytes": 23879,
-      "sha256": "a388b54360cf6aecdf0c2719c7dd5919080387e279c966eef1c8c4cf98b0f2a0"
+      "size_bytes": 28068,
+      "sha256": "0a268ea467a7cded7fbb850d477ad5a538b01ce5f21e98a30829ec882086214f"
     },
     {
       "path": "src/isdt/serving/__init__.py",
@@ -383,8 +388,8 @@
     },
     {
       "path": "src/isdt/serving/alerter.py",
-      "size_bytes": 7611,
-      "sha256": "52ed791bf0dc0496989d5bcd67e3102445e7c7fae962884f46c26e820e2e7a8b"
+      "size_bytes": 7745,
+      "sha256": "517f3b2f4fb935b8c7dee0a71c8cd88b8a70dd4a3f792a4d2f03e99f39f66f9b"
     },
     {
       "path": "src/isdt/serving/api.py",
@@ -488,8 +493,8 @@
     },
     {
       "path": "scripts/run_lab8.py",
-      "size_bytes": 14028,
-      "sha256": "3c50029cf2d0b211cfbc1f75afc631640c3b1369863ebcba5280895fe96915f5"
+      "size_bytes": 14516,
+      "sha256": "047a72837607981c0b6d7db2300ce3f4ff6bdbbe78c2441eef6a595f48b2cba9"
     },
     {
       "path": "scripts/run_negative_control.py",
