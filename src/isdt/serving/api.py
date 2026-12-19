@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 import threading
 import time
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -12,18 +13,79 @@ from pydantic import BaseModel, Field, field_validator
 
 from isdt.serving.registry import (
     ModelRegistry,
+    ModelVersionEntry,
     PredictRequest,
     PredictResponse,
     VersionActionRequest,
 )
 
 MAX_WORKERS = max(1, os.cpu_count() or 1)
+_WORKER_CACHE: dict[tuple[str, str, str], ModelRegistry] = {}
+
+
+def _worker_process_chunk(
+    chunk: list[dict[str, Any]],
+    active_entry_dict: dict[str, Any],
+    validator_path: str,
+    device_str: str,
+) -> list[dict[str, Any]]:
+    """Выполняется в отдельном OS-процессе joblib: загружает активную модель в кэш процесса и обрабатывает подпакет."""
+    import torch
+
+    ver = active_entry_dict["version"]
+    key = (ver, active_entry_dict["sha256"], device_str)
+    if key not in _WORKER_CACHE:
+        torch.set_num_threads(1)
+        tmp_reg_path = Path(f"/tmp/isdt_worker_{os.getpid()}_{ver}.json")
+        reg = ModelRegistry(
+            registry_path=tmp_reg_path, validator_path=Path(validator_path)
+        )
+        reg.device = torch.device(device_str)
+        reg.register_initial_versions([ModelVersionEntry(**active_entry_dict)])
+        _WORKER_CACHE[key] = reg
+    reg = _WORKER_CACHE[key]
+
+    out: list[dict[str, Any]] = []
+    for item in chunk:
+        t0 = time.perf_counter()
+        try:
+            if item["request_id"] == "simulate-worker-crash":
+                raise RuntimeError(
+                    f"Simulated worker process crash in PID={os.getpid()}"
+                )
+            accepted, pred_cls, conf, reason, used_ver = reg.infer(item["pixels"])
+            lat_ms = round((time.perf_counter() - t0) * 1000.0, 3)
+            out.append(
+                {
+                    "request_id": item["request_id"],
+                    "status": "accepted" if accepted else "rejected_ood",
+                    "predicted_class": pred_cls,
+                    "confidence": conf,
+                    "reason": reason,
+                    "model_version": used_ver,
+                    "latency_ms": lat_ms,
+                }
+            )
+        except Exception as exc:
+            lat_ms = round((time.perf_counter() - t0) * 1000.0, 3)
+            out.append(
+                {
+                    "request_id": item["request_id"],
+                    "status": "rejected_ood",
+                    "predicted_class": None,
+                    "confidence": None,
+                    "reason": f"WORKER_FALLBACK (PID={os.getpid()}): {exc}",
+                    "model_version": ver,
+                    "latency_ms": lat_ms,
+                }
+            )
+    return out
 
 
 class BatchPredictRequest(BaseModel):
     """Схема пакетного запроса на параллельный инференс."""
 
-    items: list[PredictRequest] = Field(..., min_length=1, max_length=256)
+    items: list[PredictRequest] = Field(..., min_length=1, max_length=512)
     n_jobs: int = Field(default=min(4, MAX_WORKERS), ge=1)
 
     @field_validator("n_jobs")
@@ -90,8 +152,8 @@ class ServiceMetricsTracker:
 def create_app(registry: ModelRegistry) -> FastAPI:
     app = FastAPI(
         title="ISDT CIFAR-10 Parallel Model Service",
-        version="2.0.0",
-        description="Параллельный сервис инференса с OOD-валидатором и дрейф-мониторингом",
+        version="2.1.0",
+        description="Многопроцессный сервис инференса с OOD-валидатором и дрейф-мониторингом",
     )
     tracker = ServiceMetricsTracker()
     app.state.registry = registry
@@ -101,7 +163,7 @@ def create_app(registry: ModelRegistry) -> FastAPI:
         t0 = time.perf_counter()
         try:
             if req.request_id == "simulate-worker-crash":
-                raise RuntimeError("Simulated worker thread crash inside joblib pool")
+                raise RuntimeError("Simulated worker failure")
             accepted, pred_cls, conf, reason, ver = registry.infer(req.pixels)
             lat_ms = round((time.perf_counter() - t0) * 1000.0, 3)
             status_str = "accepted" if accepted else "rejected_ood"
@@ -144,17 +206,42 @@ def create_app(registry: ModelRegistry) -> FastAPI:
     @app.post("/predict/batch", response_model=BatchPredictResponse)
     def predict_batch(req: BatchPredictRequest) -> BatchPredictResponse:
         t0 = time.perf_counter()
-        results = Parallel(n_jobs=req.n_jobs, prefer="threads")(
-            delayed(_infer_single)(item) for item in req.items
+        raw_items = [item.model_dump() for item in req.items]
+        n_workers = min(req.n_jobs, len(raw_items))
+        chunks = [raw_items[i::n_workers] for i in range(n_workers)]
+        active_dict = registry.versions[registry.active_version].model_dump()
+
+        chunk_outputs = Parallel(n_jobs=n_workers, prefer="processes")(
+            delayed(_worker_process_chunk)(
+                ch,
+                active_dict,
+                "reports/LAB4/validator_params.npz",
+                str(registry.device),
+            )
+            for ch in chunks
         )
+
+        ordered: list[PredictResponse] = [None] * len(raw_items)  # type: ignore[list-item]
+        for w_idx, ch_res in enumerate(chunk_outputs):
+            for local_idx, res_dict in enumerate(ch_res):
+                orig_idx = w_idx + local_idx * n_workers
+                resp_obj = PredictResponse(**res_dict)
+                ordered[orig_idx] = resp_obj
+                st = (
+                    "worker_error"
+                    if "WORKER_FALLBACK" in resp_obj.reason
+                    else resp_obj.status
+                )
+                tracker.record(resp_obj.latency_ms, st)
+
         tot_ms = round((time.perf_counter() - t0) * 1000.0, 3)
         throughput = round((len(req.items) / max(tot_ms / 1000.0, 1e-6)), 2)
         return BatchPredictResponse(
             batch_size=len(req.items),
-            n_jobs_used=req.n_jobs,
+            n_jobs_used=n_workers,
             total_batch_ms=tot_ms,
             throughput_img_per_sec=throughput,
-            results=list(results),
+            results=ordered,
         )
 
     @app.get("/metrics")
