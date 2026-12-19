@@ -41,7 +41,7 @@ def _extract_evidently_window_drift(
     ref_win: pd.DataFrame, cur_win: pd.DataFrame
 ) -> tuple[bool, float, int]:
     """Запускает Evidently DataDriftPreset на одном окне и извлекает долю и число дрейфующих признаков."""
-    report = Report([DataDriftPreset()])
+    report = Report([DataDriftPreset(threshold=0.01)])
     snapshot = report.run(reference_data=ref_win, current_data=cur_win)
     payload = json.loads(snapshot.json())
     drifted_cols = 0
@@ -165,7 +165,7 @@ class StreamDriftWatcher:
     def save_evidently_html(self, current_df: pd.DataFrame, html_path: Path) -> None:
         """Сохраняет визуальный HTML-отчёт Evidently по последнему окну."""
         cols = MONITORED_FEATURES + ["pred_class"]
-        report = Report([DataDriftPreset()])
+        report = Report([DataDriftPreset(threshold=0.01)])
         snapshot = report.run(
             reference_data=self.ref_df[cols], current_data=current_df[cols]
         )

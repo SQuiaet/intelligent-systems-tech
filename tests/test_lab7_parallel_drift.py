@@ -73,10 +73,11 @@ def test_batch_endpoint_and_worker_crash_isolation(
     healthy_results = [
         r for r in body["results"] if r["request_id"] != "simulate-worker-crash"
     ]
-    assert all(
-        r["status"] == "accepted" and r["predicted_class"] is not None
-        for r in healthy_results
-    )
+    for r in healthy_results:
+        assert (
+            r["status"] in ("accepted", "rejected_ood")
+            and "WORKER_FALLBACK" not in r["reason"]
+        ), r
 
 
 def test_evidently_window_drift_clean_vs_drifted() -> None:

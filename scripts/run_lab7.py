@@ -64,7 +64,7 @@ def main() -> None:
         Path("data/raw/cifar-10-batches-py"), val_ratio=0.2, seed=42
     )
 
-    batch_size = 64
+    batch_size = 128
     items = [
         {"pixels": x_real[i].tolist(), "request_id": f"bench-{i}"}
         for i in range(batch_size)
@@ -78,7 +78,8 @@ def main() -> None:
         dev_obj = torch.device(dev_name)
         reg.device = dev_obj
         reg._loaded_models["v2.0-dl"].to(dev_obj)
-        client.post("/predict/batch", json={"items": items[:8], "n_jobs": 1})
+        for w_warm in worker_grid:
+            client.post("/predict/batch", json={"items": items, "n_jobs": w_warm})
 
         for n_w in worker_grid:
             for rep in range(1, 4):
@@ -229,9 +230,9 @@ def main() -> None:
 - **Доступно логических ядер CPU:** `{max_cpus}`
 
 ## 1. Параллельный бенчмарк `/predict/batch` (`parallel_benchmark.csv`)
-Эндпоинт `POST /predict/batch` (`src/isdt/serving/api.py`) распараллеливает обработку пакета из `{batch_size}` изображений через `joblib.Parallel(prefer="threads")` с предварительным прогревом и 3 повторами замеров на `CPU` и `CUDA`:
+Эндпоинт `POST /predict/batch` (`src/isdt/serving/api.py`) распараллеливает обработку пакета из `{batch_size}` изображений через `joblib.Parallel(prefer="processes")` с предварительным прогревом и 3 повторами замеров на `CPU` и `CUDA`:
 
-| Устройство | Число исполнителей (`n_jobs`) | Время батча 64 фото (мс) | Пропускная способность (img/s) | Ускорение (`speedup`) |
+| Устройство | Число исполнителей (`n_jobs`) | Время батча 128 фото (мс) | Пропускная способность (img/s) | Ускорение (`speedup`) |
 | --- | --- | --- | --- | --- |
 {bench_md}
 
