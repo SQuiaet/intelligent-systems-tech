@@ -1,0 +1,27 @@
+{
+  "active_version": "v1.0-ml",
+  "versions": {
+    "v1.0-ml": {
+      "version": "v1.0-ml",
+      "model_type": "sklearn_joblib",
+      "path": "reports/LAB2/ml_model.joblib",
+      "sha256": "db76244e85deb1dc4a741bdfe22a42f36cfeb4d35dacfbea74e5d84c8f8ed10f",
+      "metrics": {
+        "test_accuracy": 0.351
+      },
+      "status": "рабочая",
+      "history": []
+    },
+    "v2.0-dl": {
+      "version": "v2.0-dl",
+      "model_type": "pytorch_cnn",
+      "path": "reports/LAB3/dl_model.pt",
+      "sha256": "3e5c8bc270fa790c031ec883f89e25b47ff74ca0b8eb2ddb4f4af1490ac3e553",
+      "metrics": {
+        "test_accuracy": 0.7063
+      },
+      "status": "пробная",
+      "history": []
+    }
+  }
+}
