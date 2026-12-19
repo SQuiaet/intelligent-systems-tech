@@ -157,3 +157,13 @@
 - [Результаты параллельного бенчмарка (Parallel Benchmark)](reports/LAB7/parallel_benchmark.csv)
 - [Метрики дрейфа по скользящим окнам (Drift Metrics)](reports/LAB7/drift_metrics.csv)
 - [Интерактивный HTML-отчёт Evidently](reports/LAB7/evidently_drift_report.html)
+
+## 📊 Результаты ЛАБ8
+- **Сборка пакета, CLI-скрипты, алерты и стендовые испытания:** единый пакет `isdt` с 7 точками входа (`train_ml`, `train_dl`, `train_validator`, `generate`, `serve`, `evaluate`, `monitor`), система алертинга с дедупликацией (`alerts_sample.jsonl`), стенд эксплуатации под нагрузкой `6.1`–`6.6` (`100%` успешных ответов, `0` потерь) и 5 сценариев отказоустойчивости `C1`–`C5` (`PASSED`).
+- **Запуск:** `uv run python scripts/run_lab8.py --mode fast` (или `--mode full` для 60-минутного прогона под скринкаст)
+- [Итоговый отчет ЛАБ8](reports/LAB8/lab8_report.md)
+- [Защитный чек-лист (ЛР 1 – ЛР 8)](reports/LAB8/defense_checklist.md)
+- [Общий манифест артефактов 8 работ](reports/LAB8/artifacts_manifest.json)
+- [Журнал оповещений с подавлением повторов](reports/LAB8/alerts_sample.jsonl)
+- [Журнал сценариев отказоустойчивости C1–C5](reports/LAB8/incidents_log.jsonl)
+- [Графики утилизации памяти и процессора](reports/LAB8/cpu_ram_telemetry.png)

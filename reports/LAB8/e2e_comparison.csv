@@ -1,0 +1,4 @@
+source,ml_accuracy,dl_accuracy,validator_frr,samples
+real_cifar10,0.354,0.709,0.0475,2000
+synthetic_lab5,0.3455,0.687,0.0485,2000
+synthetic_repeat_seed42,0.3455,0.687,0.0485,2000
