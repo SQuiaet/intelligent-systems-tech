@@ -23,8 +23,8 @@
     },
     {
       "path": "README.md",
-      "size_bytes": 15518,
-      "sha256": "b8f9f4676e437286e6489eacb6c9e7054183b126eccb78e34327a498b141b66e"
+      "size_bytes": 15666,
+      "sha256": "21cc662199ceabdd32af2ddfa4c41996fa27a6e83924aae13a1080a6dd94b3f5"
     },
     {
       "path": "reports/LAB1/eda_stats.csv",
@@ -203,18 +203,18 @@
     },
     {
       "path": "reports/LAB8/alerts_sample.jsonl",
-      "size_bytes": 5437,
-      "sha256": "a6ccede85772464a4bc7aaba560c3723b48ea67b6538a2a9de6a05301f319446"
+      "size_bytes": 6466,
+      "sha256": "5b1bd15c15b0c4a09617cb35710323bf511cf7636ce890ee93a5b57b754ec245"
     },
     {
       "path": "reports/LAB8/cpu_ram_telemetry.png",
-      "size_bytes": 106445,
-      "sha256": "55c779dec729db78ab424cc4c5464c248691e1a57670579866271d3ea810859b"
+      "size_bytes": 112235,
+      "sha256": "9f28fbc0d93fb2aa12d0b752d91bcc3e5bdaa3be64dbf4893123172d4efd1d4c"
     },
     {
       "path": "reports/LAB8/defense_checklist.md",
       "size_bytes": 2968,
-      "sha256": "70e2f97007331186ce99dd1fc7c11be3a7cb0710da6843c4d1b2cb6105f6823e"
+      "sha256": "201be3d2a74dad4c004b70d02427c817057506db1028df52f40e3d8cf95b6f2f"
     },
     {
       "path": "reports/LAB8/e2e_comparison.csv",
@@ -224,7 +224,7 @@
     {
       "path": "reports/LAB8/incidents_log.jsonl",
       "size_bytes": 1336,
-      "sha256": "5444d58d34417bdf05f316ad50e132ea5eec7cc36b43342cab4b0f679a3d4e83"
+      "sha256": "d93f89fe08a9781eaa98911e21aae749c584238bc769b3c669ba61f3dc2e6dd7"
     },
     {
       "path": "reports/LAB8/install.log",
@@ -233,18 +233,18 @@
     },
     {
       "path": "reports/LAB8/lab8_report.md",
-      "size_bytes": 9458,
-      "sha256": "a35b86c0fff92ac1064c355a52317b3c5aa33b91ef478eef5686f043343b85b4"
+      "size_bytes": 9642,
+      "sha256": "5248556913ddb4458366bbd81f65e19e6ac41dbe6d2558b6bdfe0e31d5bb4469"
     },
     {
       "path": "reports/LAB8/load_registry.json",
       "size_bytes": 1575,
-      "sha256": "4961aa99559043f7f2332a4801c3982bddaae27d92767cc8f122548acc10ad0c"
+      "sha256": "f4427588fe103793e0b23f3e01ec47f828aa1b7dd31528860d75d8e9b1cc3812"
     },
     {
       "path": "reports/LAB8/load_stages_metrics.csv",
-      "size_bytes": 537,
-      "sha256": "2d1d224d6cd9c1e64987ab2ffc0a60a7ac38d101f181d99f883f003206953434"
+      "size_bytes": 566,
+      "sha256": "115de7737f0ac77548563dd33c2dbf7c03985e6c783f4f9f7cb9a10c39b6e8f3"
     },
     {
       "path": "reports/LAB8/resilience_registry.json",
@@ -253,8 +253,8 @@
     },
     {
       "path": "reports/LAB8/system_telemetry.csv",
-      "size_bytes": 1281,
-      "sha256": "dbea4ce7fc65529762bd9a2a577eef8e5c54994c791990152286a909a49bd8a1"
+      "size_bytes": 168048,
+      "sha256": "0cfe2b425c9b06fbf9c01461871bc1c79d7ccca4a9d8407530677b4f09efa9ea"
     },
     {
       "path": "configs/lab2_config.json",

@@ -167,3 +167,4 @@
 - [Журнал оповещений с подавлением повторов](reports/LAB8/alerts_sample.jsonl)
 - [Журнал сценариев отказоустойчивости C1–C5](reports/LAB8/incidents_log.jsonl)
 - [Графики утилизации памяти и процессора](reports/LAB8/cpu_ram_telemetry.png)
+- [Скринкаст стендовых испытаний 6.1–6.6 и C1–C5 (ускорение x20)](https://disk.yandex.ru/i/ZQ99lTgDkAyE9A)
